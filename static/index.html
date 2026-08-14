@@ -187,15 +187,16 @@ html[data-theme="light"] .tag{color:#4f46e5}
 .prog-pchip.error .pc-dot{background:var(--red)}
 .prog-pchip.waiting .pc-dot{background:var(--text-muted)}
 
-/* Sort dropdown */
-.sort-wrap{position:relative;display:inline-block}
-.sort-btn{border:1px solid var(--border);background:var(--surface);color:var(--text-muted);font-size:.74rem;font-weight:700;padding:5px 12px;border-radius:var(--r-pill);transition:all .2s;cursor:pointer}
-.sort-btn:hover{color:var(--text);border-color:var(--brand-1)}
-.sort-menu{position:absolute;top:calc(100% + 6px);right:0;z-index:60;width:180px;background:var(--surface-solid);border:1px solid var(--border-strong);border-radius:var(--r-md);box-shadow:var(--shadow-2);padding:6px;animation:panelIn .2s ease}
-.sort-opt{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:9px;font-size:.8rem;font-weight:600;color:var(--text-muted);transition:background .15s}
-.sort-opt:hover{background:var(--surface);color:var(--text)}
-.sort-opt.active{background:rgba(99,102,241,.12);color:var(--brand-1)}
-.sort-opt .sort-arrow{margin-left:auto;font-size:.7rem;opacity:.5}
+/* Sort tabs */
+.sort-bar{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.sort-bar-label{font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);margin-right:3px}
+.sort-tab{border:1px solid var(--border);background:var(--surface);color:var(--text-muted);font-size:.72rem;font-weight:700;padding:5px 10px;border-radius:var(--r-pill);transition:all .2s;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.sort-tab:hover{color:var(--text);border-color:var(--brand-1);transform:translateY(-1px)}
+.sort-tab.active{background:rgba(99,102,241,.15);border-color:rgba(99,102,241,.5);color:var(--brand-1);box-shadow:0 2px 8px rgba(99,102,241,.2)}
+.sort-tab.active .sort-dir{opacity:1}
+.sort-tab .sort-dir{font-size:.65rem;opacity:.45;transition:opacity .2s}
+.sort-tab .sort-dir.desc::after{content:'↓'}
+.sort-tab .sort-dir.asc::after{content:'↑'}
 
 /* ============ Results ============ */
 .results{margin-top:26px}
@@ -1069,7 +1070,7 @@ function renderQueryGroup(query, idx){
     </div>`;
   }).join('');
 
-  // Build sort dropdown
+  // Build sort tabs
   const sortOpts = [
     ['relevance', '🎯 Relevance'],
     ['price', '💰 Price'],
@@ -1078,14 +1079,11 @@ function renderQueryGroup(query, idx){
     ['platform', '🏪 Platform'],
     ['name', '🔤 Name'],
   ];
-  const sortLabel = sortOpts.find(o=>o[0]===sortField)?.[1] || 'Price';
-  const sortDropdown = `<div class="sort-wrap">
-    <button class="sort-btn" onclick="toggleSortMenu(${idx})" id="sortBtn-${idx}">⇅ ${sortLabel} ${dir==='asc'?'↑':'↓'}</button>
-    <div class="sort-menu" id="sortMenu-${idx}" hidden>
-      ${sortOpts.map(([val,label])=>
-        `<button class="sort-opt ${val===sortField?'active':''}" onclick="setSort(${idx},'${val}')">${label}<span class="sort-arrow">${val===sortField?(dir==='asc'?'↑':'↓'):''}</span></button>`
-      ).join('')}
-    </div>
+  const sortTabs = `<div class="sort-bar">
+    <span class="sort-bar-label">Sort by</span>
+    ${sortOpts.map(([val,label])=>
+      `<button class="sort-tab ${val===sortField?'active':''}" onclick="setSort(${idx},'${val}')">${label}<span class="sort-dir ${val===sortField?dir:''}"></span></button>`
+    ).join('')}
   </div>`;
 
   // Replace group container in place
@@ -1094,9 +1092,9 @@ function renderQueryGroup(query, idx){
     <div class="qhead">
       <span class="qname"><span class="qemoji">${emoji}</span>${esc(query)}</span>
       <span class="qcount">${prods.length} results</span>
-      ${sortDropdown}
       ${cheapest ? `<span class="qcheap"><span class="trend">📉</span> From ${fmtAED(cheapest)}</span>` : ''}
     </div>
+    ${sortTabs}
     <div class="pgrid">${cards}</div>
   </div>`;
   if(group){ group.outerHTML = html; }
@@ -1112,12 +1110,6 @@ function renderQueryGroup(query, idx){
   renderSummary();
 }
 
-function toggleSortMenu(idx){
-  const menu = $(`sortMenu-${idx}`);
-  if(menu) menu.hidden = !menu.hidden;
-  // Close other menus
-  document.querySelectorAll('.sort-menu').forEach(m=>{ if(m.id !== `sortMenu-${idx}`) m.hidden = true; });
-}
 function setSort(idx, field){
   const q = queries[idx];
   if(sortBy[q] === field) {
@@ -1131,16 +1123,9 @@ function setSort(idx, field){
       sortDir[q] = 'asc';
     }
   }
-  const menu = $(`sortMenu-${idx}`);
-  if(menu) menu.hidden = true;
   renderQueryGroup(q, idx);
 }
-// Close sort menus on outside click
-document.addEventListener('click', e=>{
-  if(!e.target.closest('.sort-wrap')){
-    document.querySelectorAll('.sort-menu').forEach(m=>m.hidden = true);
-  }
-});
+
 
 function renderBestValue(){
   if(!bestValueData.length) return;
