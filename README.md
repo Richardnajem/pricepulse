@@ -1,0 +1,206 @@
+# 🛒 UAE Grocery Price Scanner
+
+Compare grocery prices across **9 UAE grocery platforms** in real time. Find the cheapest options and active deals — all real data, no fakes.
+
+## Platforms Covered
+
+| Platform | Key | URL |
+|----------|-----|-----|
+| Noon Groceries | `noon` | noon.com/uae-en |
+| Lulu Hypermarket | `lulu` | luluhypermarket.com |
+| Carrefour UAE | `carrefour` | carrefouruae.com |
+| El Grocer | `elgrocer` | elgrocer.com |
+| Talabat Market | `talabat` | talabat.com |
+| Choithrams | `choithrams` | choithrams.com |
+| Spinneys | `spinneys` | spinneys.com |
+| Smiles Grocery | `smiles` | smiles.ae *(defunct - redirects to Etisalat 404)* |
+| Viva Grocery | `viva` | viva.ae *(offline - TLS connection rejected)* |
+
+## Features
+
+- 🔍 **Real scraping** — Playwright-based, intercepts both DOM and API responses
+- 💰 **Price comparison** — See all prices sorted cheapest-first
+- 🏷 **Offer detection** — Discounts, price drops, promo codes, sale badges
+- 📊 **Best value ranking** — Automatically finds the cheapest option per item
+- 🔀 **Multi-item search** — Search for multiple groceries at once
+- 🌐 **Web UI** — Modern dark/light interface with streaming results, animations, and dark-light themes
+- 📍 **Location-aware** — Delivery area selector (defaults to M44, Mussafah) that emulates the shopper's zone for pricing
+- 💰 **UAE Dirham** — All prices parsed and displayed in AED (د.إ); foreign currencies are rejected by the scrapers
+- 💻 **CLI** — Rich terminal interface for quick searches
+
+## Setup
+
+```bash
+# Install dependencies
+pip install -r requirements.txt
+
+# Install Playwright browsers
+python -m playwright install chromium
+```
+
+## Usage
+
+### Live Launcher (Windows)
+
+Double-click **`live.bat`** for a one-click setup + menu. It auto-creates a virtual
+environment, installs dependencies (first run only), and installs the Playwright
+Chromium browser if missing.
+
+```bat
+live.bat                  REM Launch the web app in your browser (default, no prompt)
+live.bat menu             REM Show the interactive launcher menu
+live.bat web              REM Launch web app + open browser
+live.bat cli              REM Interactive CLI
+live.bat search milk rice REM CLI search for items
+live.bat setup            REM Force-reinstall dependencies
+```
+
+### Web App
+
+```bash
+python app.py
+# Open http://localhost:8000 in your browser
+```
+
+Features:
+- Type items and press Enter/comma to add tags
+- Toggle platforms on/off
+- Click Search — results stream in as they're scraped
+- Best Value picks shown automatically for multi-item searches
+
+### CLI
+
+```bash
+# Single item
+python cli.py milk
+
+# Multiple items
+python cli.py "milk" "rice" "chicken"
+
+# Specific platforms
+python cli.py --platforms noon,lulu potato
+
+# List platforms
+python cli.py --list-platforms
+
+# Interactive mode (no args)
+python cli.py
+```
+
+## How It Works
+
+1. Each scraper launches a headless Chromium browser via Playwright
+2. Navigates to the platform's search page for your query
+3. Intercepts API responses (JSON) AND parses DOM elements for maximum coverage
+4. Detects offers by comparing current vs original prices and reading badge elements
+5. Results are sorted by price (cheapest first) with offer badges highlighted
+6. For multi-item searches, the engine ranks best value per item
+
+## Deploy as Website
+
+### Option 1: Docker (Recommended)
+
+```bash
+# Build and run with Docker Compose
+docker compose up -d
+
+# Or build and run manually
+docker build -t pricepulse .
+docker run -p 8000:8000 --shm-size=2gb pricepulse
+```
+
+Open http://localhost:8000
+
+### Option 2: Railway (One-Click Deploy)
+
+1. Push to GitHub
+2. Go to [railway.app](https://railway.app)
+3. Click "New Project" → "Deploy from GitHub"
+4. Select your repo — Railway auto-detects the `Dockerfile`
+5. Set environment variables if needed (PORT is auto-set by Railway)
+6. Your app is live at `https://your-app.up.railway.app`
+
+### Option 3: Render (Free Tier)
+
+1. Push to GitHub
+2. Go to [render.com](https://render.com)
+3. "New Web Service" → connect your repo
+4. Settings:
+   - **Build Command:** `pip install -r requirements.txt && python -m playwright install chromium && python -m playwright install-deps chromium`
+   - **Start Command:** `python -m uvicorn app:app --host 0.0.0.0 --port $PORT`
+   - **Health Check Path:** `/health`
+5. Deploy!
+
+### Option 4: Fly.io
+
+```bash
+fly auth login
+fly launch    # auto-detects Dockerfile
+fly deploy
+```
+
+### Option 5: Vercel (Serverless)
+
+Create `vercel.json`:
+```json
+{
+  "builds": [{ "src": "app.py", "use": "@vercel/python" }],
+  "routes": [{ "src": "/(.*)", "dest": "app.py" }]
+}
+```
+Then `vercel deploy --prod`.
+
+### Option 6: Local + Ngrok (Demo URL)
+
+```bash
+python app.py &
+nrok http 8000
+# Share the https://xxxx.ngrok.io URL
+```
+
+### Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `HOST` | `0.0.0.0` | Server bind address |
+| `PORT` | `8000` | Server port |
+| `ALLOWED_ORIGINS` | `*` | CORS origins (comma-separated) |
+
+### Production Tips
+
+- Use `--workers 2` for uvicorn if you have 2+ CPU cores
+- Set `ALLOWED_ORIGINS` to your domain in production
+- The SQLite database persists between restarts if you mount a volume
+- Playwright Chromium needs ~1GB RAM; allocate 2-4GB total
+- The `/health` endpoint is designed for load balancers
+
+## Project Structure
+
+```
+├── app.py              # FastAPI web server
+├── cli.py              # CLI interface
+├── requirements.txt    # Python dependencies
+├── scrapers/
+│   ├── __init__.py
+│   ├── models.py       # Data models (GroceryProduct, OfferInfo, etc.)
+│   ├── base.py         # Base scraper class
+│   ├── engine.py       # Scraper orchestrator
+│   ├── noon.py         # Noon Groceries
+│   ├── lulu.py         # Lulu Hypermarket
+│   ├── carrefour.py    # Carrefour UAE
+│   ├── elgrocer.py     # El Grocer
+│   ├── talabat.py      # Talabat Market
+│   ├── choithrams.py   # Choithrams
+│   ├── spinneys.py     # Spinneys
+│   ├── smiles.py       # Smiles Grocery
+│   └── viva.py         # Viva Grocery
+└── static/
+    └── index.html      # Web frontend
+```
+
+## Notes
+
+- Scraping takes 30-60 seconds per item (9 browsers run concurrently)
+- Some platforms may block headless browsers — results vary by platform
+- Offer detection works by comparing current vs original prices and reading badge elements
+- All data is real scraped data — no mock/fake data is used

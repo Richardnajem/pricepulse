@@ -1,0 +1,35 @@
+# ── PricePulse Docker Compose ─────────────────────────────────────
+# Usage:
+#   docker compose up              # Start in foreground
+#   docker compose up -d           # Start in background
+#   docker compose down            # Stop and remove
+#   docker compose logs -f         # Follow logs
+#   docker compose build --no-cache  # Force rebuild
+
+services:
+  pricepulse:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pricepulse
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8000
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-*}
+    volumes:
+      # Persist the SQLite database across restarts
+      - ./grocery_prices.db:/app/grocery_prices.db
+      # Persist log file
+      - ./pricepulse.log:/app/pricepulse.log
+    restart: unless-stopped
+    # Chromium needs these for sandboxing
+    security_opt:
+      - seccomp=unconfined
+    shm_size: "2gb"
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+          cpus: "2"
