@@ -224,6 +224,87 @@ class BaseScraper(ABC):
             else:
                 self.logger.debug(
                     f"Discarded irrelevant product '{p.title[:60]}' "
-                    f"(relevance={p.relevance_score:.2f} < {threshold})"
+                    f"(relevance={self.compute_relevance(p.title, query):.2f} < {threshold})"
                 )
         return kept
+
+    # ── Weight / volume parsing for per-unit price comparison ──────
+    # Patterns like "1 kg", "500g", "2.5 L", "1ltr", "750 ml", etc.
+    _WEIGHT_RE = re.compile(
+        r'(\d+(?:[.,]\d+)?)\s*(kg|g|gm|grams?|kilograms?|ltr?|l|ml|cl|lit(?:er)?s?|litres?)\b',
+        re.IGNORECASE,
+    )
+    _PACK_RE = re.compile(
+        r'(\d+)\s*(?:x|×|\*)\s*(\d+(?:[.,]\d+)?)\s*(kg|g|gm|ltr?|l|ml|lit(?:er)?s?)\b',
+        re.IGNORECASE,
+    )
+    _UNIT_MAP = {
+        'kg': ('kg', 1.0),
+        'kilogram': ('kg', 1.0),
+        'kilograms': ('kg', 1.0),
+        'g': ('kg', 0.001),
+        'gm': ('kg', 0.001),
+        'gram': ('kg', 0.001),
+        'grams': ('kg', 0.001),
+        'l': ('l', 1.0),
+        'ltr': ('l', 1.0),
+        'ltrs': ('l', 1.0),
+        'liter': ('l', 1.0),
+        'liters': ('l', 1.0),
+        'litre': ('l', 1.0),
+        'litres': ('l', 1.0),
+        'ml': ('l', 0.001),
+        'cl': ('l', 0.01),
+    }
+
+    def parse_weight_volume(self, title: str) -> tuple:
+        """Extract weight/volume from a product title.
+
+        Returns (amount, unit_type) where:
+          - amount: float in base unit (kg or L)
+          - unit_type: 'kg' | 'l' | None
+
+        Handles:
+          - "1 kg", "500g", "2.5 L", "750 ml"
+          - "6 x 250ml" (pack of small units)
+          - Titles with no weight info return (0, None)
+        """
+        if not title:
+            return (0, None)
+
+        # Try pack pattern first: "6 x 250ml"
+        pack_match = self._PACK_RE.search(title)
+        if pack_match:
+            count = float(pack_match.group(1))
+            amount = float(pack_match.group(2).replace(',', '.'))
+            unit_key = pack_match.group(3).lower()
+            unit_info = self._UNIT_MAP.get(unit_key)
+            if unit_info:
+                unit_type, factor = unit_info
+                return (count * amount * factor, unit_type)
+
+        # Single weight/volume pattern
+        match = self._WEIGHT_RE.search(title)
+        if match:
+            amount = float(match.group(1).replace(',', '.'))
+            unit_key = match.group(2).lower()
+            unit_info = self._UNIT_MAP.get(unit_key)
+            if unit_info:
+                unit_type, factor = unit_info
+                return (amount * factor, unit_type)
+
+        return (0, None)
+
+    def compute_price_per_unit(self, product) -> float:
+        """Compute price per kg or per litre for a product.
+
+        Returns 0 if the product has no parseable weight/volume.
+        The returned value is in AED/kg or AED/L depending on the unit.
+        """
+        amount, unit_type = self.parse_weight_volume(product.title)
+        # Also check the weight field if available
+        if amount == 0 and product.weight:
+            amount, unit_type = self.parse_weight_volume(product.weight)
+        if amount <= 0 or product.price_aed <= 0:
+            return 0.0
+        return round(product.price_aed / amount, 2)

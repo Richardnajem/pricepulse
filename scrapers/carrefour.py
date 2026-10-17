@@ -1,3 +1,4 @@
+import asyncio
 from typing import List
 
 from playwright.async_api import BrowserContext
@@ -35,49 +36,82 @@ class CarrefourScraper(BaseScraper):
         page.on("response", handle_response)
 
         try:
-            # Carrefour is a SPA: drive its search box so the results API fires.
-            if not await self._safe_goto(page, f"{self.base_url}/mafuae/en", timeout=40000):
-                return products
+            # ── Strategy 1: Go to homepage and drive search box ──────
+            search_box_worked = False
+            if await self._safe_goto(page, f"{self.base_url}/mafuae/en", timeout=40000):
+                await self._human_delay(3000, 4500)
 
-            await self._human_delay(3000, 4500)
-
-            box = None
-            for sel in [
-                'input[type="search"]',
-                'input[placeholder*="search" i]',
-                'input[placeholder*="product" i]',
-                '[class*="search"] input',
-            ]:
                 try:
-                    box = await page.query_selector(sel)
-                    if box:
+                    await self._dismiss_cookie_banner(page)
+                except Exception:
+                    pass
+
+                box = None
+                for sel in [
+                    '#search-bar',
+                    'input[type="search"]',
+                    'input[placeholder*="search" i]',
+                    'input[placeholder*="product" i]',
+                    '[class*="search"] input',
+                    'input[name="q"]',
+                    'input[name="keyword"]',
+                ]:
+                    try:
+                        box = await page.query_selector(sel)
+                        if box and await box.is_visible():
+                            break
+                        box = None
+                    except Exception:
+                        box = None
+
+                if box:
+                    try:
+                        await box.click(timeout=5000)
+                        await self._human_delay(300, 500)
+                        await box.fill(query)
+                        await self._human_delay(500, 1000)
+                        await box.press("Enter")
+                        search_box_worked = True
+                    except Exception as e:
+                        self.logger.debug(f"Carrefour search box interaction failed: {e}")
+
+            # ── Strategy 2: Direct search URL (various patterns) ──────
+            if not search_box_worked:
+                search_urls = [
+                    f"{self.base_url}/mafuae/en/search?keyword={query}",
+                    f"{self.base_url}/mafuae/en/search?q={query}",
+                    f"{self.base_url}/mafuae/en/search?query={query}",
+                    f"{self.base_url}/mafuae/en/catalogsearch/result/?q={query}",
+                ]
+                for url in search_urls:
+                    try:
+                        if await self._safe_goto(page, url, timeout=30000):
+                            await self._human_delay(4000, 6000)
+                            # Check if we got results
+                            n = await page.evaluate(
+                                "document.querySelectorAll('a[href*=\"/p/\"]').length"
+                            )
+                            if n >= 1:
+                                break
+                    except Exception:
+                        continue
+
+            # Wait for the SPA to land on the results page and render product
+            # cards (anchors with the /p/ product pattern).
+            for _ in range(25):
+                await asyncio.sleep(1)
+                if "search" in page.url:
+                    break
+            for _ in range(20):
+                try:
+                    n = await page.evaluate(
+                        "document.querySelectorAll('a[href*=\"/p/\"]').length"
+                    )
+                    if n >= 3:
                         break
                 except Exception:
-                    continue
-
-            if box:
-                try:
-                    await box.click()
-                    await box.fill(query)
-                    await self._human_delay(500, 1000)
-                    await box.press("Enter")
-                    await self._human_delay(4500, 7000)
-                except Exception as e:
-                    self.logger.debug(f"Carrefour search box interaction failed: {e}")
-                    await self._safe_goto(page, f"{self.base_url}/mafuae/en/search?query={query}", timeout=40000)
-                    await self._human_delay(4000, 6000)
-            else:
-                await self._safe_goto(page, f"{self.base_url}/mafuae/en/search?query={query}", timeout=40000)
-                await self._human_delay(4000, 6000)
-
-            # Wait for product content to load
-            try:
-                await page.wait_for_selector(
-                    '[class*="product"], [data-testid*="product"], [class*="price"]',
-                    timeout=10000,
-                )
-            except Exception:
-                self.logger.debug("Carrefour: timed out waiting for product elements")
+                    pass
+                await asyncio.sleep(1)
 
             await self._scroll_page(page, 2)
 
@@ -149,15 +183,15 @@ class CarrefourScraper(BaseScraper):
                                         search_query=query,
                                     )
                                 )
-                                if len(products) >= 15:
+                                if len(products) >= 20:
                                     break
                             except Exception:
                                 continue
-                        if len(products) >= 15:
+                        if len(products) >= 20:
                             break
                 except Exception:
                     continue
-                if len(products) >= 15:
+                if len(products) >= 20:
                     break
 
             # 2. Generic fallback: recursively find {productName, sellingPrice} dicts
@@ -204,85 +238,109 @@ class CarrefourScraper(BaseScraper):
                                     search_query=query,
                                 )
                             )
-                            if len(products) >= 15:
+                            if len(products) >= 20:
                                 break
                         except Exception:
                             continue
-                    if len(products) >= 15:
+                    if len(products) >= 20:
                         break
 
-            # 3. Last-resort DOM extraction
+            # 3. DOM extraction — the site renders product cards where each card
+            #    holds exactly one `a[href*="/p/"]` anchor, a `line-clamp` title
+            #    and a price row whose AED label splits "9" + ".49" into separate
+            #    elements. Cards whose title cannot be extracted are skipped (the
+            #    same product usually appears again in the real results grid).
             if not products:
                 self.logger.debug("Carrefour: Trying DOM extraction")
-                raw_products = await page.evaluate(r"""() => {
+                raw_products = await page.evaluate(r"""(QUERY) => {
                     const results = [];
                     const seen = new Set();
-                    
-                    // Strategy 1: product cards with known selectors
-                    const cardSelectors = [
-                        '[class*="product"]', '[data-testid*="product"]',
-                        '[class*="card"]', '[class*="item"]',
-                        'a[href*="/p/"], a[href*="/product/"]',
-                    ];
-                    let cards = [];
-                    for (const sel of cardSelectors) {
+                    const anchors = Array.from(document.querySelectorAll('a[href*="/p/"]'));
+                    QUERY = QUERY || '';
+
+                    for (const a of anchors) {
                         try {
-                            const found = document.querySelectorAll(sel);
-                            for (const el of found) {
-                                if (!cards.includes(el)) cards.push(el);
+                            let card = a;
+                            for (let i = 0; i < 8 && card.parentElement; i++) {
+                                card = card.parentElement;
+                                const anchorCount = card.querySelectorAll('a[href*="/p/"]').length;
+                                if (anchorCount === 1 && (card.innerText || '').includes('AED')) break;
                             }
-                        } catch(e) {}
-                    }
-                    
-                    for (const card of cards) {
-                        try {
-                            const text = card.innerText || '';
-                            // Must have a price pattern
-                            const priceMatch = text.match(/(\d+\.\d{2})/);
-                            if (!priceMatch) continue;
-                            if (text.length > 800) continue;
-                            
-                            let title = '';
-                            const titleEl = card.querySelector('[class*="title"], [class*="name"], h2, h3, h4');
-                            if (titleEl) title = titleEl.innerText.trim();
-                            if (!title) {
-                                const img = card.querySelector('img');
-                                title = img ? (img.alt || '').trim() : '';
-                            }
-                            if (!title) {
-                                const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 3 && !/^\d+\.\d{2}$/.test(l));
-                                if (lines.length > 0) title = lines[0];
+                            const text = (card.innerText || '');
+
+                            // --- Title ---
+                            const titleEl = card.querySelector('[class*="line-clamp"], [class*="title"], h2, h3, h4, [class*="name"]');
+                            let title = titleEl ? (titleEl.innerText || '').trim() : '';
+                            if (title.replace(/["']/g, '').toLowerCase() === QUERY.toLowerCase()) title = '';
+                            if (title.length < 3 || /^(home|shop|search results?|results?|login|register|menu|account|cart|all|fresh|frozen)$/i.test(title)) {
+                                const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 3 && !/^AED$/.test(l) && !/^\d+$/.test(l) && !/\d+%\s*OFF/i.test(l) && !/^(home|shop|search results?|results?|login|register|menu|account|cart)$/i.test(l));
+                                title = lines.find(l => /[A-Za-z]{3,}/.test(l)) || lines[0] || '';
                             }
                             if (!title || title.length < 3) continue;
-                            
-                            const price = parseFloat(priceMatch[1]);
-                            if (price <= 0 || price > 10000) continue;
-                            
+                            if (/^(home|shop|search results?|results?|login|register|menu|account|cart|deals?|offers?|categories?|fresh|frozen|delivery)$/i.test(title.trim())) continue;
+
+                            // --- Price + original from the price row around the AED label ---
+                            let price = 0;
                             let original = null;
-                            const strikeEl = card.querySelector('del, s, [class*="old"], [class*="was"]');
-                            if (strikeEl) {
-                                const om = strikeEl.innerText.match(/(\d+\.\d{2})/);
-                                if (om && parseFloat(om[1]) > price) original = parseFloat(om[1]);
+                            const aedEl = Array.from(card.querySelectorAll('div, span'))
+                                .find(e => e.children.length === 0 && (e.innerText || '').trim() === 'AED');
+                            if (aedEl) {
+                                let row = aedEl.parentElement;
+                                for (let j = 0; j < 4 && row; j++) {
+                                    const rt = (row.innerText || '').replace(/\s+/g, '');
+                                    if (/\d+\.\d{1,2}/.test(rt)) break;
+                                    row = row.parentElement;
+                                }
+                                const rowNorm = ((row ? row.innerText : '') || '').replace(/\s+/g, '');
+                                const rowNums = rowNorm.match(/\d+\.\d{1,2}/g) || [];
+                                if (rowNums.length) {
+                                    price = parseFloat(rowNums[0]);
+                                    for (const n of rowNums.slice(1)) {
+                                        const v = parseFloat(n);
+                                        if (v > price + 0.01 && v < price * 10) { original = v; break; }
+                                    }
+                                }
                             }
-                            
-                            const linkEl = card.querySelector('a[href]');
-                            let url = '';
-                            if (linkEl) {
-                                const h = linkEl.getAttribute('href') || '';
-                                url = h.startsWith('http') ? h : 'https://www.carrefouruae.com' + h;
+                            if (!price) {
+                                const norm = text.replace(/\s+/g, '');
+                                const m = norm.match(/\d+\.\d{2}/);
+                                if (m) price = parseFloat(m[1]);
                             }
-                            
+                            if (!(price > 0) || price > 10000) continue;
+
+                            // --- Original price fallback (conservative) ---
+                            if (!original) {
+                                const norm = text.replace(/\s+/g, '');
+                                const nums = norm.match(/\d+\.\d{2}/g) || [];
+                                for (const n of nums) {
+                                    const v = parseFloat(n);
+                                    if (v > price + 0.01 && v < price * 2) { original = v; break; }
+                                }
+                            }
+
+                            // --- Badge ---
+                            let badge = '';
+                            const bm = text.match(/(\d+%\s*OFF|MEGA\s*DEAL|LOW\s*PRICES|SAVE\s*\d+%?)/i);
+                            if (bm) badge = bm[1];
+
+                            const href = a.getAttribute('href') || '';
+                            const url = href.startsWith('http') ? href : 'https://www.carrefouruae.com' + href;
+                            const img = card.querySelector('img');
+                            const imgUrl = img ? (img.getAttribute('src') || '') : '';
+
+                            const urlKey = url.split('?')[0];
                             const key = title.toLowerCase() + '|' + price;
-                            if (seen.has(key)) continue;
+                            if (seen.has(urlKey) || seen.has(key)) continue;
+                            seen.add(urlKey);
                             seen.add(key);
-                            results.push({ title: title.substring(0, 200), price, original, url });
-                            if (results.length >= 15) break;
+                            results.push({ title: title.substring(0, 200), price, original, badge, url, imgUrl });
+                            if (results.length >= 20) break;
                         } catch (e) { continue; }
                     }
                     return results;
-                }""")
+                }""", query)
                 for item in raw_products:
-                    offer = self._build_offer(item["price"], item.get("original"))
+                    offer = self._build_offer(item["price"], item.get("original"), badge=item.get("badge"))
                     products.append(
                         GroceryProduct(
                             platform=self.platform_name,
@@ -290,6 +348,7 @@ class CarrefourScraper(BaseScraper):
                             price_aed=item["price"],
                             original_price_aed=item.get("original"),
                             url=item.get("url"),
+                            image_url=item.get("imgUrl"),
                             offer=offer,
                             search_query=query,
                         )
@@ -300,6 +359,23 @@ class CarrefourScraper(BaseScraper):
         except Exception as e:
             self.logger.error(f"Error scraping Carrefour: {e}")
         finally:
-            await page.close()
+            try:
+                await page.close()
+            except Exception:
+                pass
 
         return products
+
+    async def _dismiss_cookie_banner(self, page):
+        """Dismiss the cookie-consent banner that overlays Carrefour's page."""
+        for text in ("Continue", "Accept All", "Accept"):
+            try:
+                els = await page.query_selector_all(f"text={text}")
+                if els:
+                    await els[-1].click(timeout=3000)
+                    self.logger.debug(f"Carrefour: dismissed cookie banner via '{text}'")
+                    await self._human_delay(1000, 2000)
+                    return
+            except Exception as e:
+                self.logger.debug(f"Carrefour cookie dismiss '{text}' failed: {e}")
+                continue

@@ -1,1 +1,1 @@
-# Grocery Scrapers - UAE Market
+# Grocery + Food Delivery Scrapers - UAE Market

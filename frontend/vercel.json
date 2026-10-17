@@ -1,0 +1,16 @@
+{
+    "rewrites": [
+        {
+            "source": "/ads.txt",
+            "destination": "/public/ads.txt"
+        },
+        {
+            "source": "/api/(.*)",
+            "destination": "https://YOUR-RENDER-API-SUBDOMAIN.onrender.com/api/$1"
+        },
+        {
+            "source": "/health",
+            "destination": "https://YOUR-RENDER-API-SUBDOMAIN.onrender.com/health"
+        }
+    ]
+}

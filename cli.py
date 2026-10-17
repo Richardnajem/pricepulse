@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 UAE Grocery Price Scanner - CLI
-Compare grocery prices across 9 UAE platforms from the terminal.
+Compare grocery prices across 12 UAE platforms from the terminal.
 """
 import argparse
 import asyncio
@@ -16,7 +16,7 @@ from rich.text import Text
 from rich.progress import Progress, BarColumn, SpinnerColumn, TextColumn
 
 from scrapers.engine import GroceryScraperEngine
-from database import (
+from backend.database import (
     get_price_history, get_price_trends, get_cheapest_over_time,
     get_price_stats, get_all_tracked_queries, get_platform_comparison
 )
@@ -276,7 +276,7 @@ def show_price_stats(query: str, days: int):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="UAE Grocery Price Scanner - Compare prices across 9 platforms",
+        description="UAE Grocery Price Scanner - Compare prices across 12 platforms",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:

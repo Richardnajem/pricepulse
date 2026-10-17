@@ -1,12 +1,51 @@
 import asyncio
-from typing import List
+import re
+from typing import List, Set
 
 from playwright.async_api import BrowserContext
 
 from .base import BaseScraper
 from .models import GroceryProduct
 
-DEFAULT_AREA = "Dubai Marina"
+
+# Map common grocery queries to Talabat mart category paths.
+CATEGORY_MAP = {
+    "milk": "dairy-eggs", "cheese": "dairy-eggs", "yogurt": "dairy-eggs",
+    "butter": "dairy-eggs", "cream": "dairy-eggs", "egg": "dairy-eggs",
+    "eggs": "dairy-eggs", "dairy": "dairy-eggs",
+    "water": "beverages", "juice": "beverages", "soda": "beverages",
+    "cola": "beverages", "drink": "beverages",
+    "coffee": "coffee-tea", "tea": "coffee-tea",
+    "bread": "bakery", "cake": "bakery", "pastry": "bakery", "croissant": "bakery",
+    "chicken": "poultry-meat-seafood", "meat": "poultry-meat-seafood",
+    "beef": "poultry-meat-seafood", "fish": "poultry-meat-seafood",
+    "seafood": "poultry-meat-seafood", "lamb": "poultry-meat-seafood",
+    "mutton": "poultry-meat-seafood", "turkey": "poultry-meat-seafood",
+    "shrimp": "poultry-meat-seafood", "prawn": "poultry-meat-seafood",
+    "fruit": "fruit-veg", "vegetable": "fruit-veg",
+    "apple": "fruit-veg", "banana": "fruit-veg", "tomato": "fruit-veg",
+    "potato": "fruit-veg", "onion": "fruit-veg", "lettuce": "fruit-veg",
+    "cucumber": "fruit-veg", "carrot": "fruit-veg", "lemon": "fruit-veg",
+    "orange": "fruit-veg", "mango": "fruit-veg", "avocado": "fruit-veg",
+    "frozen": "frozen-food", "ice cream": "ice-cream", "icecream": "ice-cream",
+    "chips": "salty-snacks", "crisp": "salty-snacks",
+    "biscuit": "sweet-snacks", "chocolate": "sweet-snacks",
+    "candy": "sweet-snacks", "cookie": "sweet-snacks",
+    "rice": "cooking-baking", "pasta": "cooking-baking",
+    "noodle": "cooking-baking", "oil": "cooking-baking",
+    "flour": "cooking-baking", "sugar": "cooking-baking",
+    "salt": "cooking-baking", "spice": "cooking-baking", "sauce": "cooking-baking",
+    "cereal": "breakfast-food", "oat": "breakfast-food", "cornflakes": "breakfast-food",
+    "ketchup": "condiments", "mustard": "condiments", "mayonnaise": "condiments",
+    "vinegar": "condiments",
+    "ham": "deli", "salami": "deli", "sausage": "deli",
+}
+
+# Known store slugs on Talabat tMart (used as fallback if discovery fails)
+KNOWN_STORES = [
+    "viva", "lulu", "al-meera", "carrefour", "spinneys",
+    "noon-daily", "kibsons", "choithrams", "grandiose", "talabat-mart",
+]
 
 
 class TalabatScraper(BaseScraper):
@@ -15,14 +54,18 @@ class TalabatScraper(BaseScraper):
 
     async def scrape(self, context: BrowserContext, query: str) -> List[GroceryProduct]:
         page = await context.new_page()
-        products = []
+        products: List[GroceryProduct] = []
+        seen_keys: Set[str] = set()
+
+        # Capture API responses for more reliable product extraction
         api_data = []
 
         async def handle_response(response):
             try:
                 ct = response.headers.get("content-type", "")
                 if response.status == 200 and "json" in ct:
-                    if any(kw in response.url for kw in ["search", "product", "catalog", "menu", "vendor", "store", "listing", "item"]):
+                    url = response.url
+                    if any(kw in url for kw in ["store", "product", "catalog", "item", "search"]):
                         try:
                             data = await response.json()
                             if data is not None:
@@ -35,288 +78,322 @@ class TalabatScraper(BaseScraper):
         page.on("response", handle_response)
 
         try:
-            # Overall timeout for the entire Talabat scrape (60s max)
-            # Talabat's groceries run through 'talabat mart'. Its store page is
-            # delivery-area gated: pick an area, open the menu, then search.
-            if not await self._safe_goto(page, f"{self.base_url}/talabat-mart", timeout=40000):
-                return products
+            # ── Step 1: Navigate to tMart and discover stores ────────
+            store_urls = await self._discover_stores(page)
 
-            await self._human_delay(2500, 4000)
+            # ── Step 2: Search within each store ────────────────────
+            # If no stores discovered, fall back to the main tMart page
+            if not store_urls:
+                store_urls = [f"{self.base_url}/talabat-mart"]
 
-            # Popups / promo modals on this page intercept pointer events and can
-            # make every later click burn its full timeout retrying. Close them first.
-            try:
-                await self._dismiss_modals(page)
-            except Exception:
-                pass
+            self.logger.info(f"Talabat: discovered {len(store_urls)} stores to search")
 
-            # Try to set delivery area with increased timeout
-            try:
-                await asyncio.wait_for(self._set_delivery_area(page), timeout=20)
-            except asyncio.TimeoutError:
-                self.logger.warning("Talabat: delivery area selection timed out, continuing")
-            except Exception as e:
-                self.logger.debug(f"Talabat: delivery area error: {e}")
-
-            await self._human_delay(2000, 3000)
-
-            # Open the store menu ("Shop now" / "Show menu")
-            try:
-                await asyncio.wait_for(self._open_grocery_store(page), timeout=15)
-            except asyncio.TimeoutError:
-                self.logger.warning("Talabat: store menu open timed out, continuing")
-            except Exception as e:
-                self.logger.debug(f"Talabat: store menu error: {e}")
-
-            await self._human_delay(2000, 3000)
-
-            # Search inside the store page if a search box exists
-            try:
-                await asyncio.wait_for(self._search_in_store(page, query), timeout=15)
-            except asyncio.TimeoutError:
-                self.logger.warning("Talabat: in-store search timed out, continuing")
-            except Exception as e:
-                self.logger.debug(f"Talabat: in-store search error: {e}")
-
-            await self._human_delay(2500, 4000)
-            await self._scroll_page(page, 3)
-
-            # 1. Parse products from captured JSON API responses
-            def scan(obj):
-                found = []
-                if isinstance(obj, dict):
-                    name = obj.get("name") or obj.get("title") or obj.get("productName")
-                    if name and isinstance(name, str) and len(name) > 1:
-                        for key in ("price", "sellingPrice", "unitPrice", "salePrice"):
-                            if obj.get(key) is not None:
-                                found.append(obj)
-                                break
-                    for v in obj.values():
-                        found.extend(scan(v))
-                elif isinstance(obj, list):
-                    for v in obj:
-                        found.extend(scan(v))
-                return found
-
-            for data in api_data:
-                for item in scan(data):
-                    try:
-                        title = item.get("name") or item.get("title") or item.get("productName")
-                        if not title:
-                            continue
-                        price = self._extract_price(item)
-                        if price is None or price <= 0:
-                            continue
-                        key = f"{title.lower()}|{price}"
-                        if any(f"{p.title.lower()}|{p.price_aed}" == key for p in products):
-                            continue
-                        offer = self._build_offer(price)
-                        products.append(
-                            GroceryProduct(
-                                platform=self.platform_name,
-                                title=title[:200],
-                                price_aed=price,
-                                url=item.get("url") or item.get("productUrl") or item.get("product_url"),
-                                image_url=item.get("image") or item.get("imageUrl") or item.get("image_url"),
-                                offer=offer,
-                                search_query=query,
-                            )
-                        )
-                        if len(products) >= 15:
-                            break
-                    except Exception:
-                        continue
-                if len(products) >= 15:
+            stores_searched = 0
+            for store_url in store_urls:
+                if len(products) >= 25:
+                    break
+                if stores_searched >= 10:  # cap at 10 stores to stay within timeout
                     break
 
-            # 2. DOM fallback - try multiple selector strategies
-            if not products:
-                self.logger.debug(f"Talabat: {len(api_data)} API responses captured, trying DOM extraction")
-                raw_products = await page.evaluate(r"""() => {
-                    const results = [];
-                    const seen = new Set();
-                    
-                    // Strategy 1: Look for product cards with various selectors
-                    const selectors = [
-                        '[class*="product-card"]', '[class*="product-item"]',
-                        '[class*="ProductCard"]', '[class*="menuItem"]',
-                        '[class*="item-card"]', '[class*="product"]', 
-                        '[class*="menu-item"]', '[class*="MenuItem"]',
-                        '[data-testid*="product"]', '[data-testid*="item"]',
-                        '.card', '[class*="card"]',
-                    ];
-                    let cards = [];
-                    for (const sel of selectors) {
-                        const found = document.querySelectorAll(sel);
-                        if (found.length > cards.length) cards = found;
-                    }
-                    
-                    // Strategy 2: Look for elements with price patterns
-                    if (cards.length === 0) {
-                        const allElements = document.querySelectorAll('*');
-                        for (const el of allElements) {
-                            const text = el.innerText || '';
-                            if (/AED\s*\d+\.\d{2}/.test(text) && text.length < 500) {
-                                const hasImage = el.querySelector('img');
-                                const hasLink = el.querySelector('a[href]');
-                                if (hasImage || hasLink) {
-                                    cards = Array.from(new Set([...cards, el]));
-                                }
-                            }
-                        }
-                    }
-                    
-                    for (const card of cards) {
-                        try {
-                            // Try multiple title selectors
-                            const titleSelectors = [
-                                '[class*="title"]', '[class*="name"]', 
-                                '[class*="product-name"]', '[class*="ProductName"]',
-                                'h2', 'h3', 'h4', 'h5',
-                                '[class*="desc"]', '[class*="description"]',
-                            ];
-                            let title = '';
-                            for (const ts of titleSelectors) {
-                                const titleEl = card.querySelector(ts);
-                                if (titleEl) {
-                                    title = titleEl.innerText.trim();
-                                    if (title.length > 2) break;
-                                }
-                            }
-                            if (!title) {
-                                const img = card.querySelector('img');
-                                title = img ? (img.alt || '').trim() : '';
-                            }
-                            if (!title || title.length < 2) continue;
-                            
-                            // Try multiple price selectors
-                            const priceSelectors = [
-                                '[class*="price"]', '[class*="Price"]',
-                                '[class*="cost"]', '[class*="amount"]',
-                                'span', 'div',
-                            ];
-                            let price = 0;
-                            let priceText = '';
-                            for (const ps of priceSelectors) {
-                                const priceEl = card.querySelector(ps);
-                                if (priceEl) {
-                                    priceText = priceEl.innerText.trim();
-                                    const m = priceText.match(/(\d+\.\d{2})/);
-                                    if (m) {
-                                        price = parseFloat(m[1]);
-                                        if (price > 0 && price < 10000) break;
-                                    }
-                                }
-                            }
-                            if (price <= 0 || price > 10000) continue;
-                            
-                            const link = card.querySelector('a[href]');
-                            let productUrl = '';
-                            if (link) {
-                                const h = link.getAttribute('href') || '';
-                                productUrl = h.startsWith('http') ? h : 'https://www.talabat.com' + h;
-                            }
-                            const key = title.toLowerCase() + '|' + price;
-                            if (seen.has(key)) continue;
-                            seen.add(key);
-                            results.push({ title: title.substring(0, 200), price, url: productUrl });
-                            if (results.length >= 15) break;
-                        } catch (e) { continue; }
-                    }
-                    return results;
-                }""")
-                for item in raw_products:
-                    offer = self._build_offer(item["price"])
-                    products.append(
-                        GroceryProduct(
-                            platform=self.platform_name,
-                            title=item["title"],
-                            price_aed=item["price"],
-                            url=item.get("url"),
-                            offer=offer,
-                            search_query=query,
-                        )
+                try:
+                    new_products = await self._search_store(
+                        page, store_url, query, seen_keys
                     )
+                    products.extend(new_products)
+                    stores_searched += 1
+                    self.logger.debug(
+                        f"Talabat: store {store_url.split('/')[-1]} gave "
+                        f"{len(new_products)} products (total: {len(products)})"
+                    )
+                except Exception as e:
+                    self.logger.debug(f"Talabat: store search failed for {store_url}: {e}")
+                    continue
 
-            self.logger.info(f"Extracted {len(products)} products from Talabat")
+            self.logger.info(
+                f"Extracted {len(products)} products from Talabat "
+                f"across {stores_searched} stores"
+            )
 
         except Exception as e:
             self.logger.error(f"Error scraping Talabat: {e}")
         finally:
-            await page.close()
+            try:
+                await page.close()
+            except Exception:
+                pass
 
         return products
 
-    def _extract_price(self, item: dict):
-        for key in ("price", "sellingPrice", "unitPrice", "salePrice"):
-            val = item.get(key)
-            if val is None:
-                continue
-            try:
-                return float(val)
-            except Exception:
-                continue
-        price_obj = item.get("price")
-        if isinstance(price_obj, dict):
-            for key in ("value", "amount", "current", "total"):
-                if key in price_obj:
-                    try:
-                        return float(price_obj[key])
-                    except Exception:
-                        continue
-        return None
+    async def _discover_stores(self, page) -> List[str]:
+        """Navigate to the tMart homepage and discover all store links."""
+        store_urls = []
 
-    async def _set_delivery_area(self, page):
-        """Fill the delivery-area search box and pick the matching suggestion."""
         try:
-            box = await page.query_selector('input[placeholder*="area" i], input[placeholder*="address" i], input[placeholder*="landmark" i]')
-            if not box:
-                self.logger.debug("Talabat: no area search box found")
-                return
-            await box.click(timeout=5000)
-            await page.keyboard.type(DEFAULT_AREA, delay=90)
-            await self._human_delay(2500, 3800)
-            # Click the suggestion row whose text matches the area name
-            picked = None
+            if not await self._safe_goto(page, f"{self.base_url}/talabat-mart", timeout=40000):
+                return store_urls
+
+            await self._human_delay(3000, 5000)
+            await self._dismiss_modals(page)
+
+            # Click "Shop now" if present to enter the mart
             try:
-                items = await page.query_selector_all("li, [role='option'], [class*='suggestion'], [class*='result']")
-                for it in items:
-                    try:
-                        txt = (await it.inner_text()).strip()
-                    except Exception:
-                        txt = ""
-                    if DEFAULT_AREA.lower() in txt.lower() and "united arab emirates" in txt.lower():
-                        picked = it
-                        break
+                clicked = await page.evaluate("""() => {
+                    const btns = document.querySelectorAll('a, button');
+                    for (const btn of btns) {
+                        if ((btn.innerText || '').trim().toLowerCase() === 'shop now') {
+                            btn.click();
+                            return true;
+                        }
+                    }
+                    return false;
+                }""")
+                if clicked:
+                    await self._human_delay(3000, 5000)
             except Exception:
                 pass
-            if picked:
-                try:
-                    await picked.click(timeout=5000)
-                except Exception:
-                    await picked.evaluate("el => el.click()")
-                await self._human_delay(3500, 5000)
-                self.logger.debug(f"Talabat: selected area '{DEFAULT_AREA}' -> {page.url}")
-                return
-            # Fallback: press Enter
-            await box.press("Enter")
-            await self._human_delay(3500, 5000)
+
+            # Discover store links from the page
+            # Talabat tMart stores are typically linked as /uae/talabat-mart/<store-slug>
+            discovered = await page.evaluate("""() => {
+                const stores = new Set();
+                const links = document.querySelectorAll('a[href]');
+                for (const a of links) {
+                    const href = a.getAttribute('href') || '';
+                    // Match patterns like /uae/talabat-mart/viva or /uae/talabat-mart/lulu
+                    const m = href.match(/talabat-mart\\/([a-z0-9-]+)(?:\\/?|$)/i);
+                    if (m) {
+                        const slug = m[1].toLowerCase();
+                        // Skip non-store paths
+                        if (['categories', 'search', 'all'].includes(slug)) continue;
+                        stores.add(slug);
+                    }
+                }
+                return Array.from(stores);
+            }""")
+
+            for slug in discovered:
+                url = f"{self.base_url}/talabat-mart/{slug}"
+                if url not in store_urls:
+                    store_urls.append(url)
+
+            self.logger.debug(f"Talabat: discovered store slugs: {discovered}")
+
         except Exception as e:
-            self.logger.debug(f"Talabat area selection failed: {e}")
+            self.logger.debug(f"Talabat: store discovery failed: {e}")
+
+        # Fallback: if discovery found nothing, try known stores
+        if not store_urls:
+            self.logger.debug("Talabat: no stores discovered, using known store list")
+            for slug in KNOWN_STORES[:8]:
+                store_urls.append(f"{self.base_url}/talabat-mart/{slug}")
+
+        return store_urls
+
+    async def _search_store(
+        self, page, store_url: str, query: str, seen_keys: Set[str]
+    ) -> List[GroceryProduct]:
+        """Navigate to a specific store and search for the query."""
+        products = []
+
+        try:
+            if not await self._safe_goto(page, store_url, timeout=30000):
+                return products
+
+            await self._human_delay(3000, 5000)
+            await self._dismiss_modals(page)
+
+            # Strategy A: Try to use search box within the store
+            search_worked = False
+            box = None
+            for sel in [
+                'input[placeholder*="search" i]',
+                'input[placeholder*="looking" i]',
+                'input[placeholder*="find" i]',
+                'input[type="search"]',
+                'input[name="search"]',
+                '[class*="search"] input',
+            ]:
+                try:
+                    box = await page.query_selector(sel)
+                    if box and await box.is_visible():
+                        break
+                    box = None
+                except Exception:
+                    box = None
+
+            if box:
+                try:
+                    await box.click(timeout=5000)
+                    await self._human_delay(300, 500)
+                    await box.fill(query)
+                    await self._human_delay(500, 1000)
+                    await box.press("Enter")
+                    await self._human_delay(4000, 6000)
+                    search_worked = True
+                except Exception as e:
+                    self.logger.debug(f"Talabat: store search box failed: {e}")
+
+            # Strategy B: Try direct search URL within the store
+            if not search_worked:
+                search_urls = [
+                    f"{store_url}?searchText={query}",
+                    f"{store_url}/search?q={query}",
+                    f"{store_url}/search?query={query}",
+                ]
+                for url in search_urls:
+                    try:
+                        if await self._safe_goto(page, url, timeout=20000):
+                            await self._human_delay(3000, 5000)
+                            n = await page.evaluate(
+                                "() => document.querySelectorAll("
+                                "'[class*=\"product\"], [class*=\"item\"], [class*=\"card\"]'"
+                                ").length"
+                            )
+                            if n >= 2:
+                                search_worked = True
+                                break
+                    except Exception:
+                        continue
+
+            # Strategy C: Browse relevant category within the store
+            if not search_worked:
+                cat = self._query_to_category(query)
+                cat_urls = [
+                    f"{store_url}/{cat}",
+                    f"{store_url}/categories/{cat}",
+                ]
+                for url in cat_urls:
+                    try:
+                        if await self._safe_goto(page, url, timeout=20000):
+                            await self._human_delay(3000, 5000)
+                            break
+                    except Exception:
+                        continue
+
+            # Scroll to load products
+            await self._dismiss_modals(page)
+            await self._scroll_page(page, 3)
+            await self._human_delay(1500, 2500)
+
+            # Extract products from DOM
+            raw_products = await page.evaluate(r"""() => {
+                const results = [];
+                const seen = new Set();
+                const body = document.body.innerText || '';
+                const lines = body.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i];
+                    const priceMatch = line.match(/AED\s*(\d+\.\d{2})/);
+                    if (!priceMatch) continue;
+
+                    const price = parseFloat(priceMatch[1]);
+                    if (price <= 0 || price > 10000) continue;
+
+                    // Look backwards for the product name
+                    let name = '';
+                    for (let j = i - 1; j >= Math.max(0, i - 8); j--) {
+                        const candidate = lines[j];
+                        if (candidate.length < 3 || candidate.length > 120) continue;
+                        if (/^(AED|ADD|Qty|Remove|talabat|Home|Categories|\d|Shop|More|View)/i.test(candidate)) continue;
+                        if (/^\d+\.\d{2}$/.test(candidate)) continue;
+                        name = candidate;
+                        break;
+                    }
+                    if (!name || name.length < 3) continue;
+
+                    // Skip category/header lines
+                    if (/^(Handpicked|International|Fruit|Bakery|Poultry|Deli|Fresh|Dairy|Beverages|Salty|Sweet|Ice|Frozen|Coffee|Breakfast|Condiments|Cooking|More|Minimum|Delivery|Total|Total items)/i.test(name)) continue;
+
+                    const key = name.toLowerCase() + '|' + price;
+                    if (seen.has(key)) continue;
+                    seen.add(key);
+
+                    // Check for original price (strikethrough / was price)
+                    let original = null;
+                    for (let j = i + 1; j <= Math.min(lines.length - 1, i + 3); j++) {
+                        const nextLine = lines[j];
+                        const origMatch = nextLine.match(/AED\s*(\d+\.\d{2})/);
+                        if (origMatch) {
+                            const origPrice = parseFloat(origMatch[1]);
+                            if (origPrice > price) {
+                                original = origPrice;
+                                break;
+                            }
+                        }
+                    }
+
+                    // Check for badge/offers
+                    let badge = '';
+                    const badgeMatch = (body.substring(0, 5000)).match(
+                        new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').substring(0, 20) + '.*?(\\d+%\\s*OFF|SAVE|DEAL)', 'i')
+                    );
+                    if (badgeMatch) badge = badgeMatch[1];
+
+                    results.push({
+                        name: name.substring(0, 200),
+                        price: price,
+                        original: original,
+                        badge: badge,
+                    });
+                    if (results.length >= 25) break;
+                }
+                return results;
+            }""")
+
+            for item in raw_products:
+                key = f"{item['name'].lower()}|{item['price']}"
+                if key in seen_keys:
+                    continue
+                seen_keys.add(key)
+
+                offer = self._build_offer(
+                    item["price"], item.get("original"), badge=item.get("badge")
+                )
+                products.append(
+                    GroceryProduct(
+                        platform=self.platform_name,
+                        title=item["name"],
+                        price_aed=item["price"],
+                        original_price_aed=item.get("original"),
+                        offer=offer,
+                        search_query=query,
+                    )
+                )
+                if len(products) >= 25:
+                    break
+
+        except Exception as e:
+            self.logger.debug(f"Talabat: error searching store {store_url}: {e}")
+
+        return products
+
+    def _query_to_category(self, query: str) -> str:
+        query_lower = query.lower()
+        if query_lower in CATEGORY_MAP:
+            return CATEGORY_MAP[query_lower]
+        for keyword, category in CATEGORY_MAP.items():
+            if keyword in query_lower or query_lower in keyword:
+                return category
+        for word in query_lower.split():
+            if word in CATEGORY_MAP:
+                return CATEGORY_MAP[word]
+        return "dairy-eggs"
 
     async def _dismiss_modals(self, page):
-        """Close any popup/promo modal that could intercept later clicks.
+        try:
+            await page.evaluate("""() => {
+                document.querySelectorAll(
+                    '[role="dialog"], .modal.show, .modal-backdrop, [class*="overlay"]'
+                ).forEach(d => d.remove());
+            }""")
+        except Exception:
+            pass
 
-        Talabat often shows a dialog overlay (div[role="dialog"]) that
-        intercepts all pointer events.  We first try clicking standard
-        close buttons; if that fails we forcibly remove the dialog via JS.
-        """
-        # 1. Try clicking visible close buttons
         for sel in [
             'button[aria-label="Close"]',
             '[class*="modal"] button[class*="close"]',
             '[class*="modal"] [class*="close"]',
-            '[data-testid*="close"]',
             '.close',
         ]:
             try:
@@ -327,77 +404,6 @@ class TalabatScraper(BaseScraper):
                     except Exception:
                         await el.evaluate("e => e.click()")
                     await self._human_delay(300, 700)
-                    self.logger.debug(f"Talabat: dismissed modal via '{sel}'")
                     return
             except Exception:
                 continue
-
-        # 2. Force-remove the blocking dialog/overlay via JavaScript
-        try:
-            removed = await page.evaluate("""() => {
-                // Remove any open dialog that blocks pointer events
-                const dialogs = document.querySelectorAll('[role="dialog"], .modal.show, .modal-backdrop, [class*="overlay"]');
-                for (const d of dialogs) {
-                    d.remove();
-                }
-                return dialogs.length;
-            }""")
-            if removed:
-                self.logger.debug(f"Talabat: force-removed {removed} modal element(s) via JS")
-                await self._human_delay(300, 500)
-        except Exception as e:
-            self.logger.debug(f"Talabat: JS modal removal failed: {e}")
-
-    async def _open_grocery_store(self, page):
-        """Open the talabat mart menu (Shop now / Show menu)."""
-        for text in ("Shop now", "Show menu", "Let's go"):
-            try:
-                # Re-dismiss any modals that may have reappeared
-                await self._dismiss_modals(page)
-
-                els = await page.query_selector_all(f"text={text}")
-                if not els:
-                    continue
-                # Prefer the LAST match — the first one is often a hidden
-                # template copy ("not visible"), while the real CTA is last.
-                el = els[-1]
-                try:
-                    await el.click(timeout=3000)
-                except Exception:
-                    try:
-                        await el.click(force=True, timeout=2000)
-                    except Exception:
-                        # JS click ignores visibility/overlay interception.
-                        await el.evaluate("e => e.click()")
-                await self._human_delay(3000, 4500)
-                self.logger.debug(f"Talabat: opened menu via '{text}' -> {page.url}")
-                return
-            except Exception as e:
-                self.logger.debug(f"Talabat menu open '{text}' failed: {e}")
-                continue
-        self.logger.warning("Talabat: could not open the mart menu")
-
-    async def _search_in_store(self, page, query):
-        """Use a store search box if present."""
-        try:
-            # Dismiss modals first — they block the search box
-            await self._dismiss_modals(page)
-
-            box = await page.query_selector(
-                'input[type="search"], input[placeholder*="search" i], input[placeholder*="menu" i], input[placeholder*="item" i]'
-            )
-            if not box:
-                return
-            try:
-                await box.click(timeout=5000)
-            except Exception:
-                try:
-                    await box.click(force=True, timeout=2000)
-                except Exception:
-                    await box.evaluate("e => e.focus()")
-            await page.keyboard.type(query, delay=90)
-            await self._human_delay(1200, 2000)
-            await box.press("Enter")
-            await self._human_delay(3000, 4500)
-        except Exception as e:
-            self.logger.debug(f"Talabat in-store search failed: {e}")

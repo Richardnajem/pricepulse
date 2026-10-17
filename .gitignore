@@ -16,6 +16,13 @@ grocery_prices.db
 *.db-journal
 *.db-wal
 
+# Dev settings (cross-device sync)
+dev_settings.json
+
+# Simulated ad config & uploaded media (cross-device sync)
+simulated_ad.json
+uploads/
+
 # Logs
 *.log
 
@@ -36,3 +43,6 @@ playwright-report/
 dist/
 build/
 *.egg-info/
+
+# CI workflows need the gh "workflow" token scope to upload
+.github/workflows/

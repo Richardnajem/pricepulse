@@ -89,7 +89,7 @@ class LuluScraper(BaseScraper):
                         url: url,
                         image: img ? img.src : ''
                     });
-                    if (out.length >= 15) break;
+                    if (out.length >= 20) break;
                 }
                 return out;
             }""")

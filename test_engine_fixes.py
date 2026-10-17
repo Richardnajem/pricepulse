@@ -70,7 +70,7 @@ async def test_compute_best_value_no_rescrape():
 
 
 async def test_safe_dump_serialization():
-    from app import _safe_dump, _json_default
+    from backend.app import _safe_dump, _json_default
     prod = GroceryProduct(platform="X", title="T", price_aed=1.5, search_query="q")
     data = _safe_dump(prod)
     blob = json.dumps(data, default=_json_default)  # must not raise

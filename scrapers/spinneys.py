@@ -110,7 +110,7 @@ class SpinneysScraper(BaseScraper):
                             imageUrl: imageUrl,
                         });
                         
-                        if (results.length >= 15) break;
+                        if (results.length >= 20) break;
                     } catch (e) {
                         continue;
                     }

@@ -12,6 +12,11 @@ class Platform(str, Enum):
     TALABAT = "Talabat Market"
     CHOITHRAMS = "Choithrams"
     SPINNEYS = "Spinneys"
+    KIBSONS = "Kibsons"
+    AMAZON_FRESH = "Amazon Fresh"
+    GRANDIOSE = "Grandiose"
+    UNION_COOP = "Union Coop"
+    DELIVEROO = "Deliveroo HOP"
     SMILES = "Smiles Grocery"
     UNKNOWN = "Unknown"
 
