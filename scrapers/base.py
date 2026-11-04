@@ -35,6 +35,30 @@ class BaseScraper(ABC):
         self.platform_name = platform_name
         self.base_url = base_url
         self.logger = ScraperLogger.get_logger(platform_name)
+        # The engine sets both of these before calling scrape():
+        #   deadline        — monotonic time the scraper must return by, so a
+        #                     multi-phase scraper can stop early instead of
+        #                     being killed and losing everything it found.
+        #   partial_products — whatever was extracted so far, handed back by the
+        #                     engine if the hard timeout still fires.
+        self.deadline: Optional[float] = None
+        self.partial_products: List[GroceryProduct] = []
+
+    # ── Deadline helpers ─────────────────────────────────────────────
+    def time_left(self) -> Optional[float]:
+        """Seconds until the engine deadline, or None when run standalone."""
+        if self.deadline is None:
+            return None
+        return self.deadline - time.monotonic()
+
+    def out_of_time(self, reserve: float = 5.0) -> bool:
+        """True when fewer than *reserve* seconds are left (stop starting work)."""
+        left = self.time_left()
+        return left is not None and left <= reserve
+
+    def _publish(self, products: List[GroceryProduct]) -> None:
+        """Record the products extracted so far so a timeout can keep them."""
+        self.partial_products = list(products)
 
     @abstractmethod
     async def scrape(self, context: BrowserContext, query: str) -> List[GroceryProduct]:

@@ -14,10 +14,11 @@ Compare grocery prices across **12 UAE grocery platforms** in real time. Find th
 | Spinneys | `spinneys` | spinneys.com |
 | Kibsons | `kibsons` | kibsons.com |
 | Amazon Fresh | `amazon` | amazon.ae |
-| Talabat (tMart) | `talabat` | talabat.com |
+| Talabat (tMart) | `talabat` | talabat.com *(implemented, off — address prompt not yet solvable; returns 0)* |
 | Grandiose | `grandiose` | grandiose.ae |
 | Union Coop | `unioncoop` | unioncoop.ae |
 | Deliveroo HOP | `deliveroo` | deliveroo.ae |
+| Instashop | `instashop` | instashop.com/en-ae *(implemented, off — Cloudflare blocks the automated browser outright)* |
 | El Grocer | `elgrocer` | elgrocer.com *(disabled — search API returns empty)* |
 | Smiles Grocery | `smiles` | smiles.ae *(defunct — redirects to 404)* |
 | Viva Grocery | `viva` | viva.ae *(offline — TLS rejected)* |
@@ -26,6 +27,7 @@ Compare grocery prices across **12 UAE grocery platforms** in real time. Find th
 
 - 🔍 **Real scraping** — Playwright-based, intercepts both DOM and API responses
 - 🚫 **Honest platform coverage** — defunct/broken storefronts (El Grocer, Smiles, Viva) are excluded by default instead of silently returning 0 results
+- 🍽️ **Food Delivery tab (coming soon)** — the tab is a labelled placeholder until restaurant prices can be scraped honestly; it never shows invented meals or prices. The `/api/food/*` endpoints remain for re-enabling it
 - 💰 **Price comparison** — See all prices sorted cheapest-first
 - 🏷 **Offer detection** — Discounts, price drops, promo codes, sale badges
 - 📊 **Best value ranking** — Automatically finds the cheapest option per item
@@ -37,7 +39,7 @@ Compare grocery prices across **12 UAE grocery platforms** in real time. Find th
 - 🌙 **Dark mode default** — Eye-friendly dark theme, toggleable to light
 - 📱 **Mobile-optimized** — Responsive from 320px phones to 1440px desktops
 - 🛠 **Developer mode** — Add `?dev=true` for debug panel, env info, feedback/complaint submission
-- 📢 **Ad-ready** — Placeholder ad slots in header, results, and footer for future monetization
+- 📢 **Real ad placement engine** — header, in-results, inline, desktop-rail, phone-anchor and footer slots served by a rotating, targeted, consent-aware inventory (`backend/ads.py`) that always labels what it shows
 - 📦 **Two versions** — Public deployment version and developer version with full tooling
 
 ## Setup
@@ -107,6 +109,83 @@ python cli.py
 4. Detects offers by comparing current vs original prices and reading badge elements
 5. Results are sorted by price (cheapest first) with offer badges highlighted
 6. For multi-item searches, the engine ranks best value per item
+
+## Support / Donate links (set your own)
+
+The public support card ships with **no payment link** — it says "support links coming later"
+rather than sending visitors somewhere unverified. To set yours:
+
+1. Run the app and open `http://localhost:8000/?dev=true`
+2. Open the 🛠 dev panel → **☕ Support / Donate Links**
+3. Paste your Buy Me a Coffee / Ko-fi / PayPal URL(s) and hit **Save Support Links**
+
+The links are stored server-side in `support_links.json` (git-ignored) via `GET/POST /api/support`
+and appear on the card immediately for every visitor. Non-`http(s)` values are rejected.
+
+## Ads — the placement engine
+
+`backend/ads.py` owns the whole ad book: **slots** (a page position bound to a
+gallery preset), **creatives** (image, video or sandboxed HTML, with a schedule,
+rotation weight, priority tier, impression caps and contextual targeting) and
+**serving** (deterministic smooth-weighted rotation, one decision per page view).
+The page asks `POST /api/ads/placements` for a decision and renders exactly that.
+
+House rules the code enforces:
+
+- **Every creative carries a disclosure** (`Sponsored` / `House ad`); an
+  unlabelled creative cannot be added to the book and is never served.
+- **Contextual targeting only** — search term, platform, delivery area, device.
+  No cross-site identifier, no interest profile, no third-party tag.
+- **Consent-gated** — without `pp-cookie-consent: accepted` only house messages
+  are eligible, never a paid placement (enforced server-side *and* in the UI).
+- **Honest empty slots** — if nothing is eligible the slot is hidden and the
+  reason (`out of schedule`, `daily frequency cap reached`, `targeting
+  mismatch`, `no eligible creative`, …) is returned instead of a fake ad.
+- **Impressions are counted on view** — the browser records one only after the
+  creative has been ≥50% visible for a second; clicks are counted on click.
+- **Fail closed** — if the placement API is unreachable the UI hides every slot
+  rather than leaving an empty box or inventing a creative.
+
+| Endpoint | What it does |
+|---|---|
+| `POST /api/ads/placements` | Resolve every slot for a page view (`{device, query, location, consent, visitor}`) |
+| `POST /api/ads/impression` / `POST /api/ads/click` | Count a delivered impression / a click (unknown creatives are refused) |
+| `GET /api/ads/admin` | The ad book + per-creative delivery, clicks and CTR |
+| `GET /api/ads/inventory`, `POST /api/ads/slots`, `POST /api/ads/creatives` | Edit slots and creatives (assets are validated against slot geometry) |
+| `POST /api/ads/creatives/{id}/fit` | Resize an uploaded creative to its slot exactly (Pillow / FFmpeg) |
+| `GET /ads.txt` | IAB authorisation file generated from the inventory |
+
+Set `ADS_ADMIN_TOKEN` in production to require the same value in an
+`X-Ads-Token` header on every inventory-changing call (`POST`/`DELETE` under
+`/api/ads`, including the dev-panel preview). Leave it unset for local use.
+
+## Scraping speed
+
+Three deliberate, honest optimisations (nothing is faked or skipped silently):
+
+| Knob | Default | What it does |
+|---|---|---|
+| shared browser session | on | one Chromium launch per request instead of one per item |
+| `SEARCH_CACHE_TTL_SECONDS` | `120` | identical searches (same items, platforms and delivery area) reuse a result for that long, labelled `cached` with its age in the UI |
+| `SCRAPER_FAILURE_THRESHOLD` / `SCRAPER_COOLDOWN_SECONDS` | `2` / `180` | a platform that fails twice in a row is paused for the cooldown, reported as `skipped` in `errors`, and retried afterwards — a recovered site returns without a restart |
+
+`SCRAPER_TIMEOUT_SECONDS` (default `60`) and `BROWSER_CHANNEL` (`chrome` or
+`chromium`) are also configurable. Cached results are never written to the price
+history twice.
+
+## Cheapest way to put it online
+
+| Option | Cost | What you get |
+|---|---|---|
+| **Cloudflare quick tunnel** (this PC) | **$0** | `https://*.trycloudflare.com` URL from your machine; full scraping works while the PC is on. Download `cloudflared.exe` into `tools/` and run `tools\cloudflared.exe tunnel --url http://127.0.0.1:8000` |
+| **Oracle Cloud Always Free** | **$0** | 2 OCPU / 12 GB ARM VM — plenty for Chromium, but DIY setup (Docker + Caddy/TLS) and free capacity can be reclaimed if idle |
+| **Contabo Cloud VPS 4** | ~$4.40/mo (24-mo term) | 4 vCPU / 8 GB — cheapest clearly-priced DIY host with real headroom |
+| **Koyeb Eco-medium** | ~$10.71/mo | 2 GB managed, private GitHub + Dockerfile, public HTTPS URL |
+| **Fly.io 2 GB** | ~$13.39/mo | Managed machines, Docker deploy, no free tier any more |
+| **Render Standard** | $25/mo | 2 GB — Render's **Free/Starter tiers are 512 MB, too small** for 12 Chromium scrapers |
+
+Don't use free web-service tiers (512 MB, sleep after inactivity) for the scraper: Playwright needs
+~1 GB per browser process. Concurrency is the real limit — cap simultaneous scrapers before scaling RAM.
 
 ## Deploy as Website
 
@@ -191,6 +270,10 @@ nrok http 8000
 ```
 ├── backend/
 │   ├── app.py          # FastAPI web server (API + serves frontend)
+│   ├── ads.py          # Ad placement engine (slots, creatives, caps, serving)
+│   ├── media.py        # Image/video fitting + validation for ad creatives
+│   ├── donations.py    # Donation ledger (permit-gated, webhook-verified)
+│   ├── legal.py        # Policies, cookie registry, consent records
 │   ├── database.py     # PostgreSQL/Supabase price history storage
 │   └── __init__.py
 ├── frontend/
@@ -239,6 +322,7 @@ http://localhost:8000/?dev=true
 - **🛠 Dev FAB** — Floating button in bottom-right opens the dev panel
 - **Environment info** — Python version, Playwright version, OS, port, host, origins
 - **Feedback / Complaints** — Submit bugs, scraper issues, wrong prices, feature requests, or complaints directly from the UI (saved to `feedback.log`)
+- **📢 Ads — inventory & delivery** — the live ad book (slots + creatives) with per-creative impressions, clicks, CTR and cap state, plus **Validate** (does the asset fit its slot?) and **Fit** (resize it to the slot) actions, backed by `/api/ads/admin`. If `ADS_ADMIN_TOKEN` is set, paste it in the panel once — it is stored per device and sent as `X-Ads-Token` on changes
 - **Quick actions** — One-click links to Swagger `/docs`, `/api/platforms`, `/api/version`, `/api/dev/info`, health check
 
 ### Dev API Endpoints
@@ -247,7 +331,10 @@ http://localhost:8000/?dev=true
 |----------|--------|-------------|
 | `/api/dev/info` | GET | Environment/build info |
 | `/api/dev/feedback` | POST | Submit feedback `{message, category}` |
-| `/api/ads/config` | GET | Ad slot configuration (for future ad network) |
+| `/api/ads/config` | GET | Legacy single-ad config (the page now uses `/api/ads/placements`) |
+| `/api/ads/admin` | GET | Ad inventory + per-creative delivery, clicks, CTR, cap state |
+| `/api/ads/creatives/{id}/validate` | POST | Check a creative against its slot's geometry |
+| `/api/ads/creatives/{id}/fit` | POST | Resize a creative's asset to its slot and repoint it |
 | `/api/health/scrapers` | GET | Full scraper health check (slow) |
 | `/api/health/scrapers/stream` | GET | Stream scraper health results via SSE |
 
@@ -299,7 +386,7 @@ Make sure `frontend/vercel.json` has the correct Render API URL.
 
 ## Notes
 
-- Scraping takes 30-60 seconds per item (12 browsers run concurrently)
+- Scraping takes 30-60 seconds per request (12 pages share one browser; a repeat identical search inside the cache window is instant and labelled as cached)
 - Some platforms may block headless browsers — results vary by platform
 - Offer detection works by comparing current vs original prices and reading badge elements
 - All data is real scraped data — no mock/fake data is used

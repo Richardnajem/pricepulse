@@ -367,7 +367,13 @@ class CarrefourScraper(BaseScraper):
         return products
 
     async def _dismiss_cookie_banner(self, page):
-        """Dismiss the cookie-consent banner that overlays Carrefour's page."""
+        """Dismiss the cookie-consent banner that overlays Carrefour's page.
+
+        Left as the original pointer click on purpose: a rewrite that JS-clicked
+        the OneTrust button first made every search return 0 products (the banner
+        stayed up and blocked the search box), so the working behaviour wins over
+        the ~3s per run it costs when the click times out.
+        """
         for text in ("Continue", "Accept All", "Accept"):
             try:
                 els = await page.query_selector_all(f"text={text}")

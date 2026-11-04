@@ -765,8 +765,10 @@ def refund(donation_id: str, amount: Optional[float] = None, reason: str = "") -
     d = get_donation(donation_id)
     if d is None:
         raise DonationError(f"No donation with id '{donation_id}'")
-    if d["status"] != "paid":
-        raise DonationError(f"Only a paid donation can be refunded (this one is '{d['status']}')")
+    if d["status"] not in ("paid", "partially_refunded"):
+        raise DonationError(
+            f"Only a paid or part-refunded donation can be refunded (this one is '{d['status']}')"
+        )
 
     remaining = d["amount_fils"] - d["refunded_fils"]
     if remaining <= 0:
@@ -808,8 +810,12 @@ def summary() -> dict:
         by_status = {
             r["status"]: {"count": r["n"], "amount": from_fils(r["total"])} for r in rows
         }
+        # "Raised" is money that actually arrived, including anything since
+        # refunded — the refund is subtracted separately so a fully refunded
+        # donation nets to zero instead of going negative.
         paid = conn.execute(
-            "SELECT COUNT(*) AS n, COALESCE(SUM(amount_fils),0) AS t FROM donations WHERE status='paid'"
+            "SELECT COUNT(*) AS n, COALESCE(SUM(amount_fils),0) AS t FROM donations "
+            "WHERE status IN ('paid','partially_refunded','refunded')"
         ).fetchone()
         refunds = conn.execute(
             "SELECT COALESCE(SUM(refunded_fils),0) AS t FROM donations"

@@ -5,10 +5,12 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')
 
 import asyncio
 import datetime
+import hmac
 import json
 import logging
 import time
 import traceback
+from contextlib import AsyncExitStack
 from enum import Enum
 from typing import List, Optional
 
@@ -16,7 +18,7 @@ import base64
 import uuid
 from pathlib import Path
 
-from fastapi import FastAPI, Query, HTTPException, Request
+from fastapi import Depends, FastAPI, Query, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -56,7 +58,20 @@ logging.basicConfig(
 logger = logging.getLogger("pricepulse")
 logger.info(f"Starting {APP_NAME} v{APP_VERSION}")
 
-app = FastAPI(title=f"{APP_NAME} — UAE Grocery Price Scanner", version=APP_VERSION)
+# Swagger/OpenAPI is handy locally and pure reconnaissance on a public host, so
+# it is exposed only for the default wildcard-origin dev setup or when
+# ENABLE_DOCS=1 is set explicitly at deploy time.
+_DOCS_ENABLED = (
+    os.getenv("ENABLE_DOCS", "").strip().lower() in ("1", "true", "yes")
+    or ALLOWED_ORIGINS == ["*"]
+)
+app = FastAPI(
+    title=f"{APP_NAME} — UAE Grocery Price Scanner",
+    version=APP_VERSION,
+    docs_url="/docs" if _DOCS_ENABLED else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if _DOCS_ENABLED else None,
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -330,35 +345,54 @@ async def search_stream(req: SearchRequest):
         yield f"data: {json.dumps({'type': 'status', 'message': f'Searching {len(req.queries)} item(s) across {len(engine.scrapers)} platforms...', 'total_queries': len(req.queries), 'total_platforms': total_platforms}, default=_json_default)}\n\n"
 
         streamed_results = {}
-        for query in req.queries:
-            yield f"data: {json.dumps({'type': 'searching', 'query': query, 'total_platforms': total_platforms}, default=_json_default)}\n\n"
-
-            # Stream per-platform progress via an asyncio queue
-            queue = asyncio.Queue()
-
-            async def progress_cb(platform, status, payload):
-                await queue.put({"platform": platform, "status": status, "payload": payload})
-
-            search_task = asyncio.create_task(
-                engine.search_single(query, coords=coords, progress_cb=progress_cb)
-            )
-
-            while not search_task.done() or not queue.empty():
-                try:
-                    ev = await asyncio.wait_for(queue.get(), timeout=0.5)
-                except asyncio.TimeoutError:
-                    continue
-                yield f"data: {json.dumps({'type': 'platform', **ev}, default=_json_default)}\n\n"
-
+        # One browser for every item in this request: a launch costs several
+        # seconds, so re-launching per query was pure latency. Each query still
+        # gets its own page inside the shared context.
+        async with AsyncExitStack() as stack:
+            session = None
             try:
-                result = await search_task
-            except Exception as e:
-                logger.error(f"Stream search error for '{query}': {e}")
-                yield f"data: {json.dumps({'type': 'error', 'query': query, 'message': str(e)[:300]}, default=_json_default)}\n\n"
-                continue
+                session = await stack.enter_async_context(engine.browser_session(coords))
+            except Exception as exc:
+                logger.error(f"Could not open a browser session: {exc}")
+                session_error = str(exc)[:300]
+            else:
+                session_error = ""
 
-            streamed_results[query] = result
-            yield f"data: {json.dumps({'type': 'result', 'query': query, 'data': _safe_dump(result)}, default=_json_default)}\n\n"
+            for query in req.queries:
+                yield f"data: {json.dumps({'type': 'searching', 'query': query, 'total_platforms': total_platforms}, default=_json_default)}\n\n"
+
+                if session is None:
+                    yield f"data: {json.dumps({'type': 'error', 'query': query, 'message': session_error or 'Browser unavailable'}, default=_json_default)}\n\n"
+                    continue
+
+                # Stream per-platform progress via an asyncio queue
+                queue = asyncio.Queue()
+
+                async def progress_cb(platform, status, payload):
+                    await queue.put({"platform": platform, "status": status, "payload": payload})
+
+                search_task = asyncio.create_task(
+                    engine.search_with_context(
+                        session, query, coords=coords, progress_cb=progress_cb
+                    )
+                )
+
+                while not search_task.done() or not queue.empty():
+                    try:
+                        ev = await asyncio.wait_for(queue.get(), timeout=0.5)
+                    except asyncio.TimeoutError:
+                        continue
+                    yield f"data: {json.dumps({'type': 'platform', **ev}, default=_json_default)}\n\n"
+
+                try:
+                    result = await search_task
+                except Exception as e:
+                    logger.error(f"Stream search error for '{query}': {e}")
+                    yield f"data: {json.dumps({'type': 'error', 'query': query, 'message': str(e)[:300]}, default=_json_default)}\n\n"
+                    continue
+
+                streamed_results[query] = result
+                yield f"data: {json.dumps({'type': 'result', 'query': query, 'data': _safe_dump(result)}, default=_json_default)}\n\n"
 
         # Final best value — computed from results already streamed, no re-scraping
         if len(req.queries) > 1:
@@ -645,6 +679,15 @@ async def platform_comparison(
     }
 
 
+# --- Version ---
+
+@app.get("/api/version")
+async def app_version():
+    """Report the single version source (backend/__init__.py __version__)."""
+    from backend import __version__ as version
+    return {"name": "PricePulse", "version": version}
+
+
 # --- Log Viewer API ---
 
 @app.get("/api/logs")
@@ -860,10 +903,132 @@ async def clear_dev_settings():
     return {"ok": True}
 
 
+# --- Support / donation links ---------------------------------------
+# The operator pastes their own Buy Me a Coffee / Ko-fi / PayPal link in the dev
+# panel; it is stored server-side and rendered on the public support card.
+# Nothing is invented here: with no link saved the card says so instead of
+# sending a visitor's money to a page nobody verified.
+_SUPPORT_PATH = Path(__file__).resolve().parent.parent / "support_links.json"
+
+
+class SupportLinks(BaseModel):
+    coffee_url: str = ""
+    donate_url: str = ""
+    label: str = ""
+
+
+def _load_support_links() -> dict:
+    links = {"coffee_url": "", "donate_url": "", "label": ""}
+    if _SUPPORT_PATH.exists():
+        try:
+            saved = json.loads(_SUPPORT_PATH.read_text(encoding="utf-8"))
+            if isinstance(saved, dict):
+                for key in links:
+                    value = saved.get(key)
+                    if isinstance(value, str):
+                        links[key] = value.strip()[:500]
+        except Exception as exc:
+            logger.warning(f"Could not read support links: {exc}")
+    return links
+
+
+def _check_support_url(value: str, field: str) -> str:
+    """Empty is fine. Anything else must be an http(s) URL a browser can open."""
+    value = value.strip()[:500]
+    if not value:
+        return ""
+    if not value.lower().startswith(("https://", "http://")):
+        raise HTTPException(400, f"{field} must start with https:// (got '{value[:60]}')")
+    return value
+
+
+@app.get("/api/support")
+async def get_support_links():
+    """Public: the operator's support links, or a clear 'not set up yet'."""
+    links = _load_support_links()
+    return {
+        **links,
+        "configured": bool(links["coffee_url"] or links["donate_url"]),
+    }
+
+
+@app.post("/api/support")
+async def save_support_links(request: Request):
+    """Save the operator's support links (dev panel). Rejects non-http(s) values."""
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise HTTPException(400, "Request body must be a JSON object")
+
+    links = {
+        "coffee_url": _check_support_url(str(body.get("coffee_url") or ""), "Buy Me a Coffee link"),
+        "donate_url": _check_support_url(str(body.get("donate_url") or ""), "Donate link"),
+        "label": str(body.get("label") or "").strip()[:60],
+    }
+    _SUPPORT_PATH.write_text(json.dumps(links, indent=2), encoding="utf-8")
+    logger.info(f"Support links saved (coffee={'yes' if links['coffee_url'] else 'no'}, "
+                f"donate={'yes' if links['donate_url'] else 'no'})")
+    return {**links, "configured": bool(links["coffee_url"] or links["donate_url"]), "ok": True}
+
+
 # --- Ads (persisted config so all devices see the same ad) ----------
 # Uploads root — configurable so a deployment can mount a volume for creatives.
 _ADS_DIR = Path(os.getenv("UPLOADS_DIR", str(Path(__file__).resolve().parent.parent / "uploads")))
 _ADS_SIMULATED_PATH = Path(__file__).resolve().parent.parent / "simulated_ad.json"
+
+# Optional write protection for the ad book. Unset (the default) keeps local dev
+# behaviour; set ADS_ADMIN_TOKEN in production and every inventory-changing call
+# must then send the same value in the X-Ads-Token header.
+ADS_ADMIN_TOKEN = os.getenv("ADS_ADMIN_TOKEN", "").strip()
+
+
+def _require_ads_admin(request: Request) -> None:
+    if not ADS_ADMIN_TOKEN:
+        return
+    supplied = request.headers.get("x-ads-token", "")
+    if not hmac.compare_digest(supplied, ADS_ADMIN_TOKEN):
+        raise HTTPException(
+            401,
+            "Changing the ad inventory requires the X-Ads-Token header on this deployment",
+        )
+
+
+def _media_url(value, field: str) -> str:
+    """Only http(s) or same-origin paths may be stored/served as an ad asset."""
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    if text.startswith(("http://", "https://", "/")):
+        return text
+    raise HTTPException(400, f"{field} must be an http(s) URL or a path starting with '/'")
+
+
+def _store_data_url(data_url: str, prefix: str) -> str:
+    """Decode a data: URL into the uploads dir and return its served URL.
+
+    The MIME type is checked against a short allow-list and the decoded size is
+    capped, so an upload cannot fill the volume or claim to be an image it isn't.
+    """
+    try:
+        header, b64 = str(data_url).split(",", 1)
+        mime = header.split(":", 1)[1].split(";", 1)[0].lower()
+        blob = base64.b64decode(b64, validate=False)
+    except Exception as exc:
+        raise HTTPException(400, f"Upload is not a valid data URL: {exc}")
+    ext = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
+           "image/gif": "gif", "video/mp4": "mp4", "video/webm": "webm"}.get(mime)
+    if not ext:
+        raise HTTPException(400, f"Unsupported upload type '{mime}'")
+    if not blob:
+        raise HTTPException(400, "Upload decoded to an empty file")
+    if len(blob) > media_service.MAX_INPUT_BYTES:
+        raise HTTPException(
+            413,
+            f"Upload is {len(blob) / 1048576:.1f} MB — the limit is "
+            f"{media_service.MAX_INPUT_BYTES / 1048576:.0f} MB",
+        )
+    fname = f"{prefix}-{uuid.uuid4().hex[:12]}.{ext}"
+    (_ADS_DIR / fname).write_bytes(blob)
+    return f"/uploads/{fname}"
 
 # Serve uploaded ad media files
 if not _ADS_DIR.exists():
@@ -885,16 +1050,24 @@ async def ads_config():
             saved = json.loads(_ADS_SIMULATED_PATH.read_text(encoding="utf-8"))
             headline = saved.get("headline", "Sponsored")
             link_url = saved.get("linkUrl", "https://example.com")
-            slot_id = saved.get("slotId", "header-banner")
             slots = []
             # Build a slot entry for each target
             targets = saved.get("targets", ["header-banner", "footer-leaderboard"])
+            # Use the real slot geometry from the ad book. Every simulated slot
+            # used to report 728x90, so a phone anchor or sidebar rail came back
+            # with leaderboard dimensions and was laid out at the wrong size.
+            try:
+                _inv = ad_engine.load_inventory()
+                _slot_by_id = {s.id: s for s in _inv.slots}
+            except Exception:
+                _slot_by_id = {}
             for tid in targets:
+                _real = _slot_by_id.get(tid)
                 slot = {
                     "id": tid,
-                    "type": "banner",
-                    "size": "728x90",
-                    "enabled": True,
+                    "type": _real.placement if _real else "banner",
+                    "size": f"{_real.width}x{_real.height}" if _real else "728x90",
+                    "enabled": bool(_real.enabled) if _real else True,
                     "headline": headline,
                     "link_url": link_url,
                 }
@@ -912,7 +1085,8 @@ async def ads_config():
         except Exception:
             pass  # Fall through to hardcoded defaults
 
-    # Hardcoded defaults (no simulated ad saved)
+    # Shipped defaults (no simulated ad saved). Creatives are local assets — a
+    # placeholder ad must not phone home to a third-party CDN.
     return {
         "slots": [
             {
@@ -921,7 +1095,7 @@ async def ads_config():
                 "size": "728x90",
                 "enabled": True,
                 "headline": "Special Offer: 20% off Organic Avocados!",
-                "image_url": "https://images.unsplash.com/photo-1601493700631-2b16ec4b4716?auto=format&fit=crop&q=80&w=728&h=90",
+                "image_url": "/static/public/ads/house-avocados.jpg",
                 "link_url": "https://example.com/avocados"
             },
             {
@@ -942,7 +1116,7 @@ async def ads_config():
                 "size": "728x90",
                 "enabled": True,
                 "headline": "Fresh Veggies and Fruits Delivered Free",
-                "video_url": "https://assets.mixkit.co/videos/preview/mixkit-vegetables-in-a-supermarket-40092-large.mp4",
+                "image_url": "/static/public/ads/house-free-delivery.jpg",
                 "link_url": "https://example.com/free-delivery"
             }
         ],
@@ -952,53 +1126,42 @@ async def ads_config():
 
 
 @app.post("/api/ads/simulate")
-async def ads_simulate(request: Request):
-    """Save a simulated ad config so all devices see the same ad.
+async def ads_simulate(request: Request, _admin: None = Depends(_require_ads_admin)):
+    """Save a developer ad preview so all devices see the same ad.
 
     Body: { headline, linkUrl, imgData (base64), vidData (base64),
             imgW, imgH, imgPos, targets (list of slot ids),
             slotW, slotH }
+
+    Every URL is checked (http(s) or same-origin only), target slots must exist
+    and uploads are size- and type-checked — the preview can never inject a
+    ``javascript:`` link or an arbitrary file into the page.
     """
     body = await request.json()
+    if not isinstance(body, dict):
+        raise HTTPException(400, "Request body must be a JSON object")
+
+    targets = body.get("targets") or ["header-banner", "footer-leaderboard"]
+    if not isinstance(targets, list) or not all(isinstance(t, str) for t in targets):
+        raise HTTPException(400, "targets must be a list of slot ids")
+    known_slots = {s.id for s in ad_engine.load_inventory().slots}
+    unknown = [t for t in targets if t not in known_slots]
+    if unknown:
+        raise HTTPException(400, f"Unknown ad slot(s): {', '.join(unknown)}")
 
     # Handle base64 image data -> save as file, reference by URL
-    image_url = body.get("imgUrl", "")
-    if body.get("imgData") and body["imgData"].startswith("data:"):
-        # Strip data-URL prefix: "data:image/png;base64,..."
-        data_url = body["imgData"]
-        header, b64 = data_url.split(",", 1)
-        # Extract extension from MIME type
-        mime = header.split(":")[1].split(";")[0]
-        ext = mime.split("/")[-1]
-        if ext == "jpeg":
-            ext = "jpg"
-        fname = f"ad-img-{uuid.uuid4().hex[:12]}.{ext}"
-        fpath = _ADS_DIR / fname
-        fpath.write_bytes(base64.b64decode(b64))
-        image_url = f"/uploads/{fname}"
-        # Also keep base64 in localStorage on the originating device
-    elif not image_url and body.get("imgUrl"):
-        image_url = body["imgUrl"]
+    image_url = _media_url(body.get("imgUrl"), "imgUrl")
+    if body.get("imgData") and str(body["imgData"]).startswith("data:"):
+        image_url = _store_data_url(body["imgData"], "ad-img")
 
     # Handle base64 video data -> save as file
-    video_url = body.get("videoUrl", "")
-    if body.get("vidData") and body["vidData"].startswith("data:"):
-        data_url = body["vidData"]
-        header, b64 = data_url.split(",", 1)
-        mime = header.split(":")[1].split(";")[0]
-        ext = mime.split("/")[-1]
-        fname = f"ad-vid-{uuid.uuid4().hex[:12]}.{ext}"
-        fpath = _ADS_DIR / fname
-        fpath.write_bytes(base64.b64decode(b64))
-        video_url = f"/uploads/{fname}"
-    elif not video_url and body.get("videoUrl"):
-        video_url = body["videoUrl"]
-
-    targets = body.get("targets", ["header-banner", "footer-leaderboard"])
+    video_url = _media_url(body.get("videoUrl"), "videoUrl")
+    if body.get("vidData") and str(body["vidData"]).startswith("data:"):
+        video_url = _store_data_url(body["vidData"], "ad-vid")
 
     saved_config = {
-        "headline": body.get("headline", "Sponsored"),
-        "linkUrl": body.get("linkUrl", "https://example.com"),
+        "headline": str(body.get("headline") or "Sponsored")[:200],
+        "linkUrl": _media_url(body.get("linkUrl") or "https://example.com", "linkUrl"),
         "imageUrl": image_url,
         "videoUrl": video_url,
         "imgW": body.get("imgW", "80px"),
@@ -1014,7 +1177,7 @@ async def ads_simulate(request: Request):
 
 
 @app.delete("/api/ads/simulate")
-async def ads_clear_simulated():
+async def ads_clear_simulated(_admin: None = Depends(_require_ads_admin)):
     """Clear the server-side simulated ad, reverting to defaults."""
     # Remove saved config
     if _ADS_SIMULATED_PATH.exists():
@@ -1089,13 +1252,25 @@ async def ads_impression(req: Request):
     creative_id = (body.get("creative_id") or "").strip()
     if not creative_id:
         raise HTTPException(400, "creative_id is required")
+    # Only real creatives in this deployment's book may be counted — otherwise
+    # anyone could inflate (or poison) a campaign's delivery numbers.
+    inv = ad_engine.load_inventory()
+    creative = next((c for c in inv.creatives if c.id == creative_id), None)
+    if creative is None:
+        raise HTTPException(404, f"No creative '{creative_id}' — impression not counted")
+    slot_id = (body.get("slot_id") or "").strip()
+    if slot_id and slot_id != creative.slot_id:
+        raise HTTPException(
+            409,
+            f"Creative '{creative_id}' belongs to slot '{creative.slot_id}', not '{slot_id}'",
+        )
     ctx = ad_engine.ServeContext(
         visitor=(body.get("visitor") or "anonymous"),
         query=(body.get("query") or ""),
         platform=(body.get("platform") or ""),
         device=(body.get("device") or "desktop") if (body.get("device") in ad_engine.DEVICES) else "desktop",
     )
-    total = ad_engine.metrics.record_impression(creative_id, body.get("slot_id") or "", ctx)
+    total = ad_engine.metrics.record_impression(creative_id, slot_id or creative.slot_id, ctx)
     return {"ok": True, "creative_id": creative_id, "impressions_total": total}
 
 
@@ -1122,7 +1297,7 @@ async def ads_inventory():
 
 
 @app.post("/api/ads/slots")
-async def ads_upsert_slot(slot: ad_engine.Slot):
+async def ads_upsert_slot(slot: ad_engine.Slot, _admin: None = Depends(_require_ads_admin)):
     """Create or replace a slot."""
     try:
         saved = ad_engine.upsert_slot(slot)
@@ -1132,14 +1307,14 @@ async def ads_upsert_slot(slot: ad_engine.Slot):
 
 
 @app.delete("/api/ads/slots/{slot_id}")
-async def ads_delete_slot(slot_id: str):
+async def ads_delete_slot(slot_id: str, _admin: None = Depends(_require_ads_admin)):
     if not ad_engine.delete_slot(slot_id):
         raise HTTPException(404, f"No slot '{slot_id}'")
     return {"ok": True, "deleted": slot_id}
 
 
 @app.post("/api/ads/creatives")
-async def ads_upsert_creative(creative: ad_engine.Creative):
+async def ads_upsert_creative(creative: ad_engine.Creative, _admin: None = Depends(_require_ads_admin)):
     """Create or replace a creative, reporting anything an editor must fix."""
     try:
         return {"ok": True, **ad_engine.upsert_creative(creative)}
@@ -1148,14 +1323,14 @@ async def ads_upsert_creative(creative: ad_engine.Creative):
 
 
 @app.delete("/api/ads/creatives/{creative_id}")
-async def ads_delete_creative(creative_id: str):
+async def ads_delete_creative(creative_id: str, _admin: None = Depends(_require_ads_admin)):
     if not ad_engine.delete_creative(creative_id):
         raise HTTPException(404, f"No creative '{creative_id}'")
     return {"ok": True, "deleted": creative_id}
 
 
 @app.post("/api/ads/creatives/{creative_id}/fit")
-async def ads_fit_creative(creative_id: str, req: Request):
+async def ads_fit_creative(creative_id: str, req: Request, _admin: None = Depends(_require_ads_admin)):
     """Resize a creative's asset to its slot geometry and point the creative at it."""
     body = await req.json() if await req.body() else {}
     try:
@@ -1191,7 +1366,7 @@ async def ads_validate_creative(creative_id: str):
 
 
 @app.post("/api/ads/reset")
-async def ads_reset():
+async def ads_reset(_admin: None = Depends(_require_ads_admin)):
     """Restore the shipped house-only inventory."""
     return {"ok": True, "inventory": ad_engine.reset_inventory().model_dump()}
 

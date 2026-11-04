@@ -1,0 +1,32 @@
+# Never ship these into an image. Without this file `COPY . .` in the Dockerfile
+# bakes .env (secrets), the SQLite databases, uploaded media and dev state into
+# every build layer.
+.git
+.gitignore
+.github
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*.so
+.env
+.env.*
+*.db
+*.db-journal
+*.db-wal
+*.log
+uploads/
+_test_scratch/
+dev_settings.json
+simulated_ad.json
+support_links.json
+ads_metrics.json
+feedback.log
+playwright-report/
+preview-*.png
+tools/cloudflared.exe
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

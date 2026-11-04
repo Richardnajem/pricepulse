@@ -43,9 +43,23 @@ CATEGORY_MAP = {
 
 # Known store slugs on Talabat tMart (used as fallback if discovery fails)
 KNOWN_STORES = [
-    "viva", "lulu", "al-meera", "carrefour", "spinneys",
-    "noon-daily", "kibsons", "choithrams", "grandiose", "talabat-mart",
+    # Real mart branches. The old list here held supermarket names that are
+    # not tMart branches at all, which is why the fallback never produced rows.
+    "talabat-mart",
+    "talabat-mart-by-robots",
+    "talabat-mart-valu-store-powered-by-talabat",
 ]
+
+# /uae/talabat-mart/<slug> uses the same path shape for catalogue categories as
+# for branches, so link discovery sees both. These are the categories; a store
+# scan must skip them or every "store" is really an aisle.
+CATEGORY_SLUGS = set(CATEGORY_MAP.values()) | {
+    "handpicked", "international-market", "happy-diwali", "ready-to-eat",
+    "healthy-and-lifestyle", "laundry-essentials", "cleaning-care",
+    "personal-care", "beauty-perfumes", "disposables", "health-wellness",
+    "baby-corner", "family-planning", "pet-care", "household-essentials",
+    "stationery", "electronics", "games-gifts", "canned-jarred",
+}
 
 
 class TalabatScraper(BaseScraper):
@@ -78,6 +92,23 @@ class TalabatScraper(BaseScraper):
         page.on("response", handle_response)
 
         try:
+            # ── Step 0: satisfy the delivery-address prompt ─────────
+            # talabat.com will not render a mart catalogue until the session has
+            # a UAE delivery address; without one every /uae/talabat-mart route
+            # answers 404. That gate — not the extraction — is why this scraper
+            # was parked, so the address/branch bootstrap runs first and a
+            # failure here returns [] instead of hanging on the timeout.
+            if not await self._ensure_delivery_context(page):
+                self.logger.warning(
+                    "Talabat: no delivery address could be set — the mart catalogue "
+                    "is behind the address prompt, returning no products"
+                )
+                return products
+
+            if self.out_of_time(reserve=22):
+                self.logger.warning("Talabat: out of time before store discovery")
+                return products
+
             # ── Step 1: Navigate to tMart and discover stores ────────
             store_urls = await self._discover_stores(page)
 
@@ -92,7 +123,10 @@ class TalabatScraper(BaseScraper):
             for store_url in store_urls:
                 if len(products) >= 25:
                     break
-                if stores_searched >= 10:  # cap at 10 stores to stay within timeout
+                if stores_searched >= 4:  # 4 branches is enough; each costs ~10s
+                    break
+                if self.out_of_time(reserve=8):
+                    self.logger.debug("Talabat: out of time, stopping store loop")
                     break
 
                 try:
@@ -172,6 +206,8 @@ class TalabatScraper(BaseScraper):
             }""")
 
             for slug in discovered:
+                if slug in CATEGORY_SLUGS:
+                    continue
                 url = f"{self.base_url}/talabat-mart/{slug}"
                 if url not in store_urls:
                     store_urls.append(url)
@@ -367,6 +403,156 @@ class TalabatScraper(BaseScraper):
             self.logger.debug(f"Talabat: error searching store {store_url}: {e}")
 
         return products
+
+    # ── Address / branch bootstrap ───────────────────────────────────
+    ADDRESS_QUERIES = ("Mussafah", "M44 Mussafah", "Abu Dhabi")
+
+    async def _ensure_delivery_context(self, page) -> bool:
+        """Give the session a UAE delivery address, then confirm the mart is reachable.
+
+        The site gates every grocery route behind a saved address + branch, so this
+        runs once per scrape: open the homepage, fill the address prompt, accept the
+        first suggestion, then check that a mart entry point actually rendered. A
+        bounce back to the address prompt counts as failure, never success.
+        """
+        try:
+            if not await self._safe_goto(page, self.base_url, timeout=40000):
+                return False
+            await self._human_delay(2500, 4000)
+            await self._dismiss_modals(page)
+
+            if await self._has_mart_entry(page):
+                return True
+
+            for area in self.ADDRESS_QUERIES:
+                if self.out_of_time(reserve=30):
+                    return False
+                if not await self._fill_address(page, area):
+                    continue
+                await self._human_delay(2500, 4000)
+                await self._dismiss_modals(page)
+                if await self._has_mart_entry(page):
+                    self.logger.info(f"Talabat: delivery address set to '{area}'")
+                    return True
+            return False
+        except Exception as e:
+            self.logger.debug(f"Talabat: address bootstrap failed: {e}")
+            return False
+
+    async def _has_mart_entry(self, page) -> bool:
+        """True only when a real catalogue is rendered, not just the brand name.
+
+        The homepage always mentions "talabat mart" in its promo copy, so brand
+        text alone made the address bootstrap think the catalogue was ready and
+        skip it — the live run then landed on a category page with no prices.
+        """
+        try:
+            return bool(await page.evaluate(r"""() => {
+                const body = document.body ? document.body.innerText : '';
+                if (/AED\s*\d/i.test(body)) return true;  // a priced grid is up
+                const cards = document.querySelectorAll(
+                    '[class*="product" i], [data-testid*="product" i]'
+                );
+                return cards.length >= 4 && /talabat\s*mart/i.test(body);
+            }"""))
+        except Exception:
+            return False
+
+    async def _fill_address(self, page, area: str) -> bool:
+        """Click the address control, type *area* and accept the first suggestion."""
+        opened = False
+        for sel in (
+            '[data-testid*="address" i]',
+            '[class*="address" i] button',
+            'button:has-text("Deliver to")',
+            'button:has-text("Select location")',
+            'input[placeholder*="address" i]',
+            'input[placeholder*="area" i]',
+            '[class*="location" i]',
+        ):
+            try:
+                # query_selector returns the FIRST match, which on talabat is
+                # usually a hidden desktop variant — so every visible control
+                # was skipped and the flow aborted before typing anything.
+                for el in await page.query_selector_all(sel):
+                    if not await el.is_visible():
+                        continue
+                    try:
+                        await el.click(timeout=4000)
+                    except Exception:
+                        await el.evaluate("e => e.click()")
+                    opened = True
+                    break
+                if opened:
+                    break
+            except Exception:
+                continue
+        if not opened:
+            return False
+
+        await self._human_delay(800, 1500)
+
+        typed = False
+        for sel in (
+            'input[placeholder*="search" i]',
+            'input[placeholder*="area" i]',
+            'input[placeholder*="address" i]',
+            'input[type="search"]',
+            'input[type="text"]',
+        ):
+            try:
+                for box in await page.query_selector_all(sel):
+                    if not await box.is_visible():
+                        continue
+                    await box.click(timeout=4000)
+                    await box.fill(area)
+                    typed = True
+                    break
+                if typed:
+                    break
+            except Exception:
+                continue
+        if not typed:
+            return False
+
+        await self._human_delay(2000, 3500)
+
+        # The area list is served by /nextLocationApi and rendered as plain
+        # elements, so match by the text that was typed before guessing markup.
+        try:
+            match = page.get_by_text(area, exact=False).first
+            if await match.is_visible():
+                await match.click(timeout=4000)
+                await self._human_delay(1500, 2500)
+                return True
+        except Exception:
+            pass
+
+        for sel in (
+            '[role="option"]',
+            '[class*="suggestion" i]',
+            '[class*="result" i] li',
+            'li[class*="address" i]',
+            'button:has-text("Mussafah")',
+            'button:has-text("Abu Dhabi")',
+        ):
+            try:
+                options = await page.query_selector_all(sel)
+                for option in options[:3]:
+                    if not await option.is_visible():
+                        continue
+                    text = (await option.inner_text() or "").strip().lower()
+                    if not text or "use my current location" in text:
+                        continue
+                    try:
+                        await option.click(timeout=4000)
+                    except Exception:
+                        await option.evaluate("e => e.click()")
+                    await self._human_delay(1500, 2500)
+                    return True
+            except Exception:
+                continue
+        return False
 
     def _query_to_category(self, query: str) -> str:
         query_lower = query.lower()

@@ -15,6 +15,7 @@ from rich.panel import Panel
 from rich.text import Text
 from rich.progress import Progress, BarColumn, SpinnerColumn, TextColumn
 
+from backend import __version__
 from scrapers.engine import GroceryScraperEngine
 from backend.database import (
     get_price_history, get_price_trends, get_cheapest_over_time,
@@ -285,6 +286,13 @@ Examples:
   python cli.py --platforms noon,lulu potato
   python cli.py --list-platforms
         """,
+    )
+    # The release rule reads this: one source, backend/__init__.py __version__.
+    parser.add_argument(
+        "--version", "-V",
+        action="version",
+        version=f"PricePulse {__version__}",
+        help="Show the version and exit",
     )
     parser.add_argument("items", nargs="*", help="Item(s) to search for")
     parser.add_argument(

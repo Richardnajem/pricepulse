@@ -42,6 +42,9 @@ os.environ["DONATION_SETTINGS_PATH"] = str(SCRATCH / "donation_settings.json")
 os.environ["LEGAL_DB"] = str(SCRATCH / "compliance.db")
 os.environ["ADS_INVENTORY_PATH"] = str(SCRATCH / "ads_inventory.json")
 os.environ["ADS_METRICS_PATH"] = str(SCRATCH / "ads_metrics.json")
+# Creatives are resolved through UPLOADS_DIR, so point it at the scratch folder
+# too — otherwise a test upload is looked up under the real uploads directory.
+os.environ["UPLOADS_DIR"] = str(SCRATCH / "uploads")
 
 sys.path.insert(0, str(ROOT))
 
@@ -185,8 +188,19 @@ if video_ok:
     check("audio is kept when mute=False", "audio" in audio_probe2.stdout, audio_probe2.stdout)
 
     long_clip = make_video(UPLOADS / "long.mp4", 320, 240, 3.0)
-    expect_error("a clip longer than the slot allows is refused, not silently cut",
-                 media.resize_video, long_clip, "video-16x9", UPLOADS)
+    # A slot that allows one second: the 3s clip must be refused rather than
+    # silently trimmed to a cut the advertiser never approved.
+    short_slot = media.AdSpec(
+        id="test-1s", label="Test 1s slot", width=320, height=180,
+        kind="video", max_duration_s=1.0,
+    )
+    try:
+        media.resize_video(long_clip, short_slot, UPLOADS)
+        check("a clip longer than the slot allows is refused, not silently cut", False,
+              "it was accepted")
+    except media.MediaError as exc:
+        check("a clip longer than the slot allows is refused, not silently cut",
+              "allows at most" in str(exc), str(exc))
     trimmed = media.resize_video(long_clip, "video-16x9", UPLOADS, max_seconds=1.0)
     check("an explicit max_seconds trims deliberately",
           media.probe_video(trimmed["path"])["duration_s"] <= 1.5,
@@ -202,8 +216,11 @@ check("the aspect problem is explained",
 good = media.validate_creative(make_png(UPLOADS / "rect.png", 300, 250), "medium-rectangle")
 check("a clean creative passes validation", good["ok"] is True, good)
 
-expect_error("an image in a video slot is refused",
-             media.validate_creative, src_wide, "video-16x9")
+image_in_video = media.validate_creative(src_wide, "video-16x9")
+check("an image in a video slot is refused",
+      image_in_video["ok"] is False
+      and any("needs a video" in p for p in image_in_video["problems"]),
+      image_in_video["problems"])
 video_as_image = media.validate_creative(
     UPLOADS / "clip.mp4", "medium-rectangle") if video_ok else {"ok": True, "problems": ["skipped"]}
 check("a video in an image slot is refused", video_as_image["ok"] is False, video_as_image["problems"])
@@ -388,7 +405,7 @@ expect_error("fitting a remote asset is refused",
 check("deleting a slot removes its creatives",
       ads.delete_slot("rot") and all(c.slot_id != "rot" for c in ads.load_inventory().creatives))
 check("deleting a missing slot reports not-found", ads.delete_slot("rot") is False)
-check("deleting a creative works", ads.delete_creative("paid-future") is True)
+check("deleting a creative works", ads.delete_creative("fitme") is True)
 
 txt = ads.ads_txt()
 check("ads.txt states the publisher", "pp-pub-12345" in txt)
@@ -732,7 +749,7 @@ if api_ok:
           r.status_code == 200 and r.json()["url"].startswith("/uploads/"), r.json().get("url"))
 
     r = client.post("/api/media/resize", json={
-        "filename": "wide.png", "data": img_b64, "spec": "story",
+        "filename": "wide.png", "data": img_b64, "spec": "not-a-size",
     })
     check("POST /api/media/resize reports a bad spec as an error",
           r.status_code in (400, 422), r.status_code)

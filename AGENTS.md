@@ -20,12 +20,14 @@ frontend.
 | Path | What it is |
 |---|---|
 | `backend/app.py` | FastAPI app — routes, streaming endpoints, serves `frontend/` |
+| `backend/ads.py` | Ad placement engine — slots, creatives, targeting, caps, rotation, serving |
+| `backend/media.py` | Creative validation + real image/video resizing (Pillow / FFmpeg) |
 | `backend/database.py` | SQLite persistence (price history, saved queries) |
 | `scrapers/engine.py` | Orchestrates a search across platforms, merges + ranks results |
 | `scrapers/base.py` | Base scraper: shared Playwright plumbing, currency/price parsing |
 | `scrapers/models.py` | Pydantic models (`Product`, `Offer`, …) |
 | `scrapers/<platform>.py` | One file per storefront (noon, carrefour, lulu, …) |
-| `scrapers/__init__.py` | **Platform registry** — the enabled/disabled list |
+| `scrapers/engine.py` | **Platform registry** (`ALL_SCRAPERS` / `ALL_FOOD_SCRAPERS`) — the enabled/disabled list |
 | `scrapers/run_cron_scraper.py` | Scheduled scraping entry point |
 | `cli.py` | Rich terminal UI |
 | `frontend/` | Web UI (dark-first) — `index.html` + `public/` |
@@ -36,8 +38,11 @@ frontend.
 
 | I want to change… | Edit |
 |---|---|
-| Add / fix / disable a storefront | `scrapers/<platform>.py` and register it in `scrapers/__init__.py` |
+| Add / fix / disable a storefront | `scrapers/<platform>.py` and register it in `scrapers/engine.py` (`ALL_SCRAPERS`) |
 | How results from platforms are combined/ranked | `scrapers/engine.py` |
+| Which ads appear where, their caps/targeting/rotation | `backend/ads.py` (`default_inventory()`, `serve`, `serve_page`) |
+| How an ad is drawn on the page (slots, labels, impression tracking) | `frontend/index.html` — the `PPAds` module at the end of the script; slot elements carry `data-ad-slot` |
+| Ad creative sizing / validation | `backend/media.py` + the presets in `backend/ads.py` |
 | Price / currency parsing, shared scraping behaviour | `scrapers/base.py` |
 | Data shapes returned to the UI | `scrapers/models.py` |
 | HTTP/streaming API, static serving | `backend/app.py` |
@@ -66,7 +71,8 @@ per-platform — a failed platform should be surfaced, never counted as "0 resul
 ## Tests
 
 ```bash
-venv/Scripts/python.exe test_engine_fixes.py    # offline, deterministic engine tests (timeouts, best-value, serialization)
+venv/Scripts/python.exe test_engine_fixes.py              # offline: timeouts, best-value, serialization, shared browser, cache, circuit breaker
+venv/Scripts/python.exe test_ads_media_donations_legal.py # offline: ads/serving/caps, media resizing, donations, legal, API wiring
 ```
 
 The `test_*live*.py` / `test_<platform>.py` scripts hit the real storefronts and
@@ -76,6 +82,23 @@ need network + Playwright browsers; they are not part of the offline suite.
 
 - **Never fake data.** If a platform is down or returns nothing, say so — see the
   "honest platform coverage" rule and the disabled list in `scrapers/__init__.py`.
+  This applies to ads too: an unfilled slot is hidden with a reason, never filled
+  with an invented creative, and every shot ad carries its sponsorship label.
+- **Search cache and circuit breaker are labelled, not silent.** A cached
+  `SearchResult` has `cached=true` and `cache_age_seconds`; a paused platform is
+  reported in `errors` as skipped. Do not turn either into a silent empty result.
+- **Ad writes are optional-token protected.** Set `ADS_ADMIN_TOKEN` in production;
+  the dev panel still edits locally when it is unset. Never commit
+  `ads_metrics.json`, `ads_inventory.json` churn from testing, or `uploads/`.
 - Prices are **AED only**; non-AED currencies are rejected by the parsers.
 - Delivery area affects pricing (default M44, Mussafah) — keep the location
   parameter flowing through `engine` → scrapers when touching search.
+
+## Release rule (mandatory)
+
+No packaged EXE: this ships as a server plus a CLI.
+
+1. **Version** - one source: `backend/__init__.py` `__version__`, surfaced by
+   `cli.py --version` and `GET /api/version`. Bump it with every update.
+2. **Verify** - `venv/Scripts/python.exe cli.py --list-platforms`.
+3. **Push** - commit, then `git push origin master` (this repo uses `master`).

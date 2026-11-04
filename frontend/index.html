@@ -2395,6 +2395,165 @@
       box-shadow: 0 8px 24px rgba(99, 102, 241, .45)
     }
 
+    /* ============ Coming soon (Food Delivery) ============ */
+    .nav-soon {
+      margin-left: 6px;
+      font-size: .55rem;
+      font-weight: 800;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: var(--r-pill);
+      background: rgba(245, 158, 11, .18);
+      border: 1px solid rgba(245, 158, 11, .45);
+      color: var(--orange);
+      vertical-align: middle
+    }
+
+    .nav-tab.active .nav-soon {
+      background: rgba(255, 255, 255, .22);
+      border-color: rgba(255, 255, 255, .45);
+      color: #fff
+    }
+
+    .soon-card {
+      position: relative;
+      overflow: hidden;
+      text-align: center;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--r-lg);
+      padding: 52px 28px 44px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: var(--shadow-2);
+      animation: panelIn .45s cubic-bezier(.22, 1, .36, 1)
+    }
+
+    .soon-card::before {
+      content: "";
+      position: absolute;
+      top: -40%;
+      left: 50%;
+      width: 70%;
+      height: 130%;
+      transform: translateX(-50%);
+      background: radial-gradient(circle, rgba(168, 85, 247, .16), transparent 70%);
+      pointer-events: none
+    }
+
+    .soon-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .7rem;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--orange);
+      background: rgba(245, 158, 11, .12);
+      border: 1px solid rgba(245, 158, 11, .35);
+      padding: 6px 14px;
+      border-radius: var(--r-pill)
+    }
+
+    .soon-badge .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--orange);
+      animation: ping 2s infinite
+    }
+
+    .soon-emoji {
+      display: block;
+      font-size: 3.1rem;
+      margin: 18px 0 10px;
+      animation: float 3.6s ease-in-out infinite
+    }
+
+    .soon-title {
+      position: relative;
+      font-family: var(--font-display);
+      font-size: clamp(1.35rem, 3.6vw, 1.95rem);
+      font-weight: 700;
+      letter-spacing: -.02em;
+      line-height: 1.2
+    }
+
+    .soon-title .grad {
+      background: var(--grad);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent
+    }
+
+    .soon-sub {
+      position: relative;
+      color: var(--text-muted);
+      font-size: .95rem;
+      line-height: 1.65;
+      max-width: 580px;
+      margin: 12px auto 0
+    }
+
+    .soon-platforms {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 22px
+    }
+
+    .soon-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      border: 1px dashed var(--border-strong);
+      padding: 7px 14px;
+      border-radius: var(--r-pill)
+    }
+
+    .soon-pill .pdot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      opacity: .6
+    }
+
+    .soon-actions {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 26px
+    }
+
+    .soon-note {
+      position: relative;
+      margin: 22px auto 0;
+      max-width: 520px;
+      font-size: .74rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+      opacity: .85
+    }
+
+    @media(max-width:720px) {
+      .soon-card {
+        padding: 36px 18px 32px
+      }
+
+      .soon-emoji {
+        font-size: 2.5rem
+      }
+    }
+
     /* ============ Donate Card ============ */
     .donate-card {
       margin-top: 16px
@@ -2476,6 +2635,29 @@
     .donate-btn-alt:hover {
       border-color: var(--brand-1);
       transform: translateY(-2px)
+    }
+
+    .donate-note {
+      margin-top: 8px;
+      padding: 0 4px;
+      font-size: .68rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+      opacity: .85
+    }
+
+    .donate-pending {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 15px;
+      border-radius: var(--r-pill);
+      border: 1px dashed var(--border-strong);
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      white-space: nowrap
     }
 
     @media(max-width:720px) {
@@ -2868,6 +3050,160 @@
       gap: 8px
     }
 
+    /* ---- Slots filled by the placement engine (backend/ads.py) ---- */
+    .ad-slot.is-filled {
+      border-style: solid;
+      border-color: var(--border);
+      background: var(--surface-solid);
+      padding: 0;
+      min-height: 0;
+      text-transform: none;
+      letter-spacing: 0
+    }
+
+    .ad-slot.is-filled .ad-content {
+      height: auto;
+      max-width: 100%;
+      flex-direction: column
+    }
+
+    /* Every ad carries its disclosure — this is enforced, never optional. */
+    .ad-slot .ad-sponsor {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 2;
+      padding: 2px 7px;
+      border-radius: 0 0 6px 0;
+      background: rgba(7, 10, 19, .82);
+      color: #eef1fb;
+      font-size: .58rem;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      line-height: 1.6;
+      pointer-events: none
+    }
+
+    [data-theme="light"] .ad-slot .ad-sponsor {
+      background: rgba(255, 255, 255, .92);
+      color: #2a2f45
+    }
+
+    .ad-slot .ad-link,
+    .ad-slot .ad-plain {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      text-decoration: none;
+      color: inherit
+    }
+
+    .ad-slot .ad-media {
+      display: block;
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      border-radius: inherit
+    }
+
+    .ad-slot .ad-html {
+      display: block;
+      width: 100%;
+      border: 0;
+      background: transparent
+    }
+
+    .ad-slot .ad-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 10px 14px;
+      text-align: left
+    }
+
+    .ad-slot .ad-copy strong {
+      font-size: .86rem;
+      line-height: 1.3
+    }
+
+    .ad-slot .ad-copy span {
+      font-size: .74rem;
+      color: var(--text-muted);
+      line-height: 1.4
+    }
+
+    /* Desktop rail: only shown when the viewport actually has room for it. */
+    .ad-rail {
+      position: fixed;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 300px;
+      margin: 0;
+      z-index: 150;
+      display: none;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .3)
+    }
+
+    @media (min-width: 1500px) {
+      .ad-rail.is-filled {
+        display: flex
+      }
+    }
+
+    /* Mobile anchor: dismissible, phone-only, never covers the footer controls. */
+    .ad-anchor {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 240;
+      display: none;
+      margin: 0;
+      border-radius: 0;
+      border-left: 0;
+      border-right: 0;
+      border-bottom: 0;
+      padding-bottom: env(safe-area-inset-bottom, 0)
+    }
+
+    @media (max-width: 639px) {
+      .ad-anchor.is-filled {
+        display: flex
+      }
+
+      /* The anchor is fixed, so reserve its height at the end of the page
+         instead of letting it cover the footer's last row. */
+      body.has-ad-anchor {
+        padding-bottom: 56px
+      }
+    }
+
+    .ad-anchor-close {
+      position: absolute;
+      top: 2px;
+      right: 4px;
+      z-index: 3;
+      width: 20px;
+      height: 20px;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(7, 10, 19, .6);
+      color: #fff;
+      font-size: .7rem;
+      line-height: 1;
+      cursor: pointer
+    }
+
+    [data-theme="light"] .ad-anchor-close {
+      background: rgba(0, 0, 0, .35)
+    }
+
     /* ============ Cookie Consent Banner ============ */
     .cookie-banner {
       position: fixed;
@@ -3087,6 +3423,34 @@
       margin-bottom: 8px
     }
 
+    .dev-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      margin-bottom: 6px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: .78rem;
+      outline: none
+    }
+
+    .dev-input:focus {
+      border-color: var(--brand-1)
+    }
+
+    .dev-input::placeholder {
+      color: var(--text-muted)
+    }
+
+    .dev-support-status {
+      margin-top: 6px;
+      font-size: .72rem;
+      line-height: 1.5;
+      color: var(--text-muted)
+    }
+
     .dev-info-row {
       display: flex;
       justify-content: space-between;
@@ -3145,6 +3509,352 @@
       font-size: .78rem;
       padding: 6px 14px;
       border-radius: 8px
+    }
+
+    /* ---- Dev panel: clarity layer (search, collapsible sections, status) ---- */
+    .dev-panel {
+      max-width: 460px;
+      max-height: 86vh;
+    }
+
+    .dev-toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: var(--surface-solid);
+      padding: 4px 0 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px
+    }
+
+    .dev-search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center
+    }
+
+    .dev-search-icon {
+      position: absolute;
+      left: 10px;
+      font-size: .8rem;
+      opacity: .55;
+      pointer-events: none
+    }
+
+    .dev-search-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 8px 30px 8px 30px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: .8rem;
+      outline: none
+    }
+
+    .dev-search-input:focus {
+      border-color: var(--brand-1)
+    }
+
+    .dev-search-input::placeholder {
+      color: var(--text-muted)
+    }
+
+    .dev-search-clear {
+      position: absolute;
+      right: 4px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: .9rem;
+      padding: 2px 8px;
+      cursor: pointer
+    }
+
+    .dev-search-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 7px;
+      font-size: .68rem;
+      color: var(--text-muted)
+    }
+
+    .dev-search-meta span {
+      flex: 1;
+      min-width: 0
+    }
+
+    .dev-search-meta button {
+      background: none;
+      border: none;
+      color: var(--cyan);
+      font-family: inherit;
+      font-size: .68rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+      white-space: nowrap
+    }
+
+    .dev-status-grid {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      padding: 8px 11px;
+      margin-bottom: 10px
+    }
+
+    .dev-status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-size: .72rem;
+      line-height: 1.5;
+      padding: 3px 0
+    }
+
+    .dev-status-row span {
+      color: var(--text-muted);
+      flex: none
+    }
+
+    .dev-status-row b {
+      font-weight: 700;
+      text-align: right;
+      word-break: break-word
+    }
+
+    .dev-section {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      overflow: hidden
+    }
+
+    .dev-section[hidden] {
+      display: none !important
+    }
+
+    .dev-section-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 10px 11px;
+      background: none;
+      border: none;
+      color: var(--text);
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer
+    }
+
+    .dev-section-head:hover {
+      background: rgba(127, 127, 127, .08)
+    }
+
+    .dev-section-head .dev-section-title {
+      flex: 1;
+      margin: 0;
+      font-size: .74rem;
+      font-weight: 800;
+      letter-spacing: .01em;
+      text-transform: none;
+      color: var(--text)
+    }
+
+    .dev-chip {
+      font-size: .58rem;
+      font-weight: 800;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+      white-space: nowrap
+    }
+
+    .dev-chip.on {
+      color: var(--green);
+      border-color: rgba(16, 185, 129, .45)
+    }
+
+    .dev-chip.warn {
+      color: var(--orange);
+      border-color: rgba(245, 158, 11, .45)
+    }
+
+    .dev-chip[hidden] {
+      display: none !important
+    }
+
+    .dev-chevron {
+      font-size: .7rem;
+      color: var(--text-muted);
+      transition: transform .18s ease
+    }
+
+    .dev-section.collapsed .dev-chevron {
+      transform: rotate(-90deg)
+    }
+
+    .dev-section-body {
+      padding: 0 11px 12px
+    }
+
+    .dev-section.collapsed .dev-section-body {
+      display: none
+    }
+
+    .dev-help {
+      font-size: .7rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+      margin: 0 0 10px
+    }
+
+    .dev-help b {
+      color: var(--text)
+    }
+
+    .dev-subhead {
+      font-size: .6rem;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 12px 0 6px
+    }
+
+    .dev-row2 {
+      display: flex;
+      gap: 6px
+    }
+
+    .dev-row2 > * {
+      flex: 1;
+      min-width: 0
+    }
+
+    .dev-danger {
+      background: var(--red) !important
+    }
+
+    /* ---- Dev panel: ads inventory & delivery ---- */
+    .dev-ad-summary {
+      font-size: .76rem;
+      line-height: 1.5;
+      margin-bottom: 8px;
+      color: var(--text)
+    }
+
+    .dev-ad-totals {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-size: .72rem;
+      color: var(--text-muted);
+      margin-bottom: 10px
+    }
+
+    .dev-ad-label {
+      font-size: .64rem;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 10px 0 6px
+    }
+
+    .dev-ad-item,
+    .dev-ad-slot {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface);
+      padding: 8px 10px;
+      margin-bottom: 6px
+    }
+
+    .dev-ad-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: .76rem
+    }
+
+    .dev-ad-tag {
+      font-size: .6rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: .04em
+    }
+
+    .dev-ad-tag.house {
+      color: var(--cyan);
+      border-color: rgba(34, 211, 238, .45)
+    }
+
+    .dev-ad-tag.paid {
+      color: var(--green);
+      border-color: rgba(16, 185, 129, .45)
+    }
+
+    .dev-ad-tag.off {
+      color: var(--red);
+      border-color: rgba(239, 68, 68, .45)
+    }
+
+    .dev-ad-tag.capped {
+      color: var(--orange);
+      border-color: rgba(245, 158, 11, .45)
+    }
+
+    .dev-ad-sub {
+      font-size: .7rem;
+      line-height: 1.5;
+      color: var(--text-muted);
+      margin-top: 3px
+    }
+
+    .dev-ad-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      font-size: .7rem;
+      color: var(--text);
+      margin-top: 5px
+    }
+
+    .dev-ad-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 7px
+    }
+
+    .dev-ad-actions .dev-btn {
+      flex: 1;
+      padding: 5px 8px;
+      font-size: .72rem
+    }
+
+    .dev-ad-result {
+      font-size: .7rem;
+      line-height: 1.5;
+      margin-top: 6px;
+      word-break: break-word
+    }
+
+    .dev-ad-result:empty {
+      display: none
     }
 
     .dev-fab {
@@ -3605,7 +4315,8 @@
       </div>
       <div class="nav-tabs" role="tablist">
         <button class="nav-tab active" data-tab="search">🛒 Groceries</button>
-        <button class="nav-tab" data-tab="food">🍽️ Food Delivery</button>
+        <button class="nav-tab" data-tab="food" title="Food delivery comparison — coming soon">🍽️ Food
+          Delivery <span class="nav-soon">Soon</span></button>
         <button class="nav-tab" data-tab="history">Price History</button>
         <button class="nav-tab" data-tab="health">Health</button>
         <button class="nav-tab" data-tab="logs">Logs</button>
@@ -3627,7 +4338,8 @@
     </span>
     <h1 class="hero-title">Find the <span class="grad">cheapest groceries &amp; food</span><br>across the UAE</h1>
     <p class="hero-sub">Search once, compare real prices from noon, Lulu, Carrefour, Kibsons, Amazon Fresh, Talabat and
-      6 more — plus find the cheapest meals from Keeta, Talabat Food, Deliveroo, Noon Food &amp; Careem FOOD.</p>
+      6 more. Meal-price comparison across Talabat Food, Deliveroo, noon Food, Keeta &amp; Careem Food is
+      <strong>coming soon</strong>.</p>
     <div class="hero-stats">
       <div class="hstat">
         <div class="num" id="statPlatforms">12</div>
@@ -3649,7 +4361,7 @@
   </header>
 
   <!-- Ad slot: header banner (hidden by default, shown when ad content is injected) -->
-  <div class="ad-slot" id="adHeaderBanner" data-section-id="ad-header" data-slot="header-banner" style="display:none;max-width:1180px;margin:0 auto">
+  <div class="ad-slot" id="adHeaderBanner" data-section-id="ad-header" data-slot="header-banner" data-ad-slot="header-banner" style="display:none;max-width:1180px;margin:0 auto">
     <div class="ad-content"></div>
   </div>
 
@@ -3723,61 +4435,43 @@
       </div>
 
       <!-- Ad slot: results native (hidden by default) -->
-      <div class="ad-slot native" id="adResultsNative" data-slot="results-native" style="display:none">
+      <div class="ad-slot native" id="adResultsNative" data-slot="results-native" data-ad-slot="results-native" style="display:none">
         <div class="ad-content"></div>
       </div>
 
       <div class="results" id="results"></div>
+
+      <!-- Ad slot: inline wide (desktop/tablet; hidden on phones) -->
+      <div class="ad-slot" id="adInlineWide" data-slot="results-inline-wide" data-ad-slot="results-inline-wide"
+        style="display:none;max-width:1180px;margin:18px auto 0">
+        <div class="ad-content"></div>
+      </div>
     </section>
 
-    <!-- ============ FOOD DELIVERY TAB ============ -->
+    <!-- ============ FOOD DELIVERY TAB — COMING SOON ============ -->
     <section class="tab-panel" id="panel-food">
-      <div class="search-card">
-        <div class="search-meta">
-          <div class="loc-wrap">
-            <button type="button" class="loc-chip" id="foodLocChip" title="Change delivery area">📍 <span id="foodLocName">Dubai Marina</span><span class="loc-caret">▾</span></button>
-            <div class="loc-dropdown" id="foodLocDropdown" hidden>
-              <div class="loc-drop-title">Deliver to</div>
-              <div class="loc-presets" id="foodLocPresets"></div>
-            </div>
-          </div>
-          <span class="cur-note">Prices in <b>AED</b> · UAE Dirham <span class="cur-ar">د.إ</span></span>
+      <div class="soon-card">
+        <span class="soon-badge"><span class="pulse-dot"></span>Coming soon</span>
+        <span class="soon-emoji">🍽️</span>
+        <h2 class="soon-title">Food delivery comparison is <span class="grad">on the way</span></h2>
+        <p class="soon-sub">We are building live meal prices for the same dish across the big UAE delivery apps, so you can
+          see who is cheapest before you order. Grocery comparison — 12 storefronts, real scraped prices — is live today.</p>
+        <div class="soon-platforms">
+          <span class="soon-pill"><span class="pdot" style="background:#ff6b35"></span>Talabat Food</span>
+          <span class="soon-pill"><span class="pdot" style="background:#00ccbc"></span>Deliveroo</span>
+          <span class="soon-pill"><span class="pdot" style="background:#f5e642"></span>noon Food</span>
+          <span class="soon-pill"><span class="pdot" style="background:#ff4444"></span>Keeta</span>
+          <span class="soon-pill"><span class="pdot" style="background:#00b389"></span>Careem Food</span>
         </div>
-        <form class="search-row" onsubmit="event.preventDefault(); doFoodSearch();">
-          <span class="search-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
-          </span>
-          <input type="text" id="foodSearchInput"
-            placeholder='Search restaurants — try "pizza", "shawarma", "sushi", "burger"' autocomplete="off"
-            spellcheck="false">
-          <button type="submit" class="btn-primary" id="foodSearchBtn">🍽️ Search Food
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </button>
-        </form>
-        <div class="tag-row" id="foodTagRow"></div>
-        <div class="quick-chips" id="foodQuickChips"></div>
-        <div class="platforms" id="foodPlatforms"></div>
+        <div class="soon-actions">
+          <button type="button" class="btn-primary" onclick="switchTabTo('search')">🛒 Compare groceries now</button>
+          <a class="donate-btn donate-btn-alt"
+            href="mailto:support@pricepulse.ae?subject=Notify%20me%20when%20Food%20Delivery%20launches&body=Please%20email%20me%20when%20PricePulse%20Food%20Delivery%20comparison%20goes%20live.">📬
+            Notify me at launch</a>
+        </div>
+        <p class="soon-note">Nothing is faked while we build this: the tab stays empty until real restaurant prices can be
+          scraped from each delivery app.</p>
       </div>
-
-      <div class="search-progress" id="foodSearchProgress" hidden>
-        <div class="prog-pill">
-          <span class="pulse-dot"></span>
-          <span id="foodProgText">Searching restaurants…</span>
-          <span class="prog-pct" id="foodProgPct">0%</span>
-          <button class="prog-cancel" id="foodCancelBtn">Cancel</button>
-        </div>
-        <div class="prog-bar">
-          <div class="prog-fill" id="foodProgFill"></div>
-        </div>
-        <div class="prog-platforms" id="foodProgPlatforms"></div>
-      </div>
-
-      <div class="results" id="foodResults"></div>
     </section>
 
     <!-- ============ HISTORY TAB ============ -->
@@ -3883,7 +4577,21 @@
   </main>
 
   <!-- Ad slot: footer leaderboard (hidden by default) -->
-  <div class="ad-slot" id="adFooterLeaderboard" data-section-id="ad-footer" data-slot="footer-leaderboard" style="display:none;max-width:1180px;margin:0 auto">
+  <div class="ad-slot" id="adFooterLeaderboard" data-section-id="ad-footer" data-slot="footer-leaderboard" data-ad-slot="footer-leaderboard" style="display:none;max-width:1180px;margin:0 auto">
+    <div class="ad-content"></div>
+  </div>
+
+  <!-- Ad slot: desktop rail — rendered only on viewports wide enough to hold it -->
+  <div class="ad-slot ad-rail" id="adSidebarSkyscraper" data-slot="sidebar-skyscraper" data-ad-slot="sidebar-skyscraper"
+    data-ad-min-width="1500" style="display:none">
+    <div class="ad-content"></div>
+  </div>
+
+  <!-- Ad slot: phone anchor — dismissible, phone-only -->
+  <div class="ad-slot ad-anchor" id="adMobileAnchor" data-slot="mobile-anchor" data-ad-slot="mobile-anchor"
+    data-ad-max-width="639" style="display:none">
+    <button type="button" class="ad-anchor-close" aria-label="Dismiss advertisement"
+      onclick="window.PPAds && window.PPAds.dismissAnchor()">✕</button>
     <div class="ad-content"></div>
   </div>
 
@@ -3911,14 +4619,13 @@
     </div>
   </section>
 
-  <!-- ===== Contact Us ===== --]
+  <!-- ===== Contact Us ===== -->
     <div class="contact-card" id="contactCard">
       <h3>📬 Contact Us</h3>
       <div class="contact-info" id="contactInfo">
         <span class="ci-item">📧 <a href="mailto:support@pricepulse.ae">support@pricepulse.ae</a></span>
         <span class="ci-item">📱 <a href="tel:+971501234567">+971 50 123 4567</a></span>
         <span class="ci-item">📍 UAE (Abu Dhabi)</span>
-        <span class="ci-item">🌐 <a href="https://pricepulse.ae" target="_blank" rel="noopener">pricepulse.ae</a></span>
       </div>
       <a class="contact-btn"
         href="mailto:support@pricepulse.ae?subject=PricePulse%20Feedback&body=Hi%20PricePulse%20team%2C%0A%0A"
@@ -3935,15 +4642,16 @@
           <span class="donate-title">Enjoying PricePulse?</span>
           <span class="donate-sub">It's free forever. If it helped you save on groceries, consider buying us a coffee — every bit keeps the servers running.</span>
         </div>
-        <div class="donate-actions">
-          <a class="donate-btn" id="donateBtn" href="https://buymeacoffee.com/pricepulse" target="_blank" rel="noopener">
-            ☕ Buy Me a Coffee
-          </a>
-          <a class="donate-btn donate-btn-alt" href="https://ko-fi.com/pricepulse" target="_blank" rel="noopener">
-            💛 Tip on Ko-fi
-          </a>
+        <div class="donate-actions" id="donateActions" hidden>
+          <a class="donate-btn" id="donateBtn" href="#" target="_blank" rel="noopener noreferrer" hidden>☕ Buy Me a
+            Coffee</a>
+          <a class="donate-btn donate-btn-alt" id="donateBtnAlt" href="#" target="_blank" rel="noopener noreferrer"
+            hidden>💛 Donate any amount</a>
         </div>
+        <span class="donate-pending" id="donatePlaceholder">💛 Support links coming soon</span>
       </div>
+      <p class="donate-note" id="donateNote" hidden>Payments are handled on the payment provider’s own page — PricePulse
+        never sees or stores your card details. Donations are voluntary; the price comparison stays free either way.</p>
     </div>
   </section>
 
@@ -4020,15 +4728,33 @@
       <button style="margin-left:auto;font-size:1.1rem;opacity:.6" onclick="toggleDevPanel()" title="Close">✕</button>
     </div>
     <div class="dev-panel-body">
+      <div class="dev-toolbar">
+        <div class="dev-search-wrap">
+          <span class="dev-search-icon">🔍</span>
+          <input class="dev-search-input" id="devSearch" type="text" autocomplete="off"
+            placeholder="Search settings — layout, ads, tabs, sync…" oninput="devFilterSections(this.value)">
+          <button class="dev-search-clear" type="button" title="Clear search" onclick="devClearSearch()">✕</button>
+        </div>
+        <div class="dev-search-meta">
+          <span id="devSearchCount">Loading…</span>
+          <button type="button" onclick="devExpandAll(true)">Expand all</button>
+          <button type="button" onclick="devExpandAll(false)">Collapse all</button>
+        </div>
+      </div>
+      <div class="dev-status-grid" id="devStatusGrid">
+        <div class="dev-status-row"><span>Status</span><b>loading…</b></div>
+      </div>
+      <p class="dev-help" style="margin-bottom:12px">Open one section at a time — click its title. Everything here is saved in
+        <b>this browser only</b>; use <b>Cross-device sync</b> to copy it to the server.</p>
       <div class="dev-section">
-        <div class="dev-section-title">Environment</div>
+        <div class="dev-section-title">🔌 Server &amp; environment</div>
         <div id="devEnvInfo"><span style="color:var(--text-muted)">Loading…</span></div>
         <div style="margin-top:10px">
           <button class="dev-btn" id="devModeToggle" onclick="togglePersistentDevMode()" style="width:100%"></button>
         </div>
       </div>
       <div class="dev-section">
-        <div class="dev-section-title">Feedback / Complaints</div>
+        <div class="dev-section-title">💬 Feedback &amp; complaints</div>
         <textarea class="dev-feedback-area" id="devFeedbackMsg"
           placeholder="Report a bug, broken scraper, wrong price, feature request…"></textarea>
         <div class="dev-feedback-row">
@@ -4045,7 +4771,7 @@
         <div id="devFeedbackStatus" style="margin-top:8px;font-size:.78rem"></div>
       </div>
       <div class="dev-section">
-        <div class="dev-section-title">Ad Simulator</div>
+        <div class="dev-section-title">🧪 Ad simulator</div>
         <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px">
           <input class="dev-select" id="devAdHeadline" placeholder="Ad Headline (e.g. Save 20% on Milk!)">
           <div style="display:flex;gap:6px;align-items:center">
@@ -4079,6 +4805,9 @@
               <option value="all">All Slots</option>
               <option value="header-banner">Header Banner</option>
               <option value="results-native">Results Native</option>
+              <option value="results-inline-wide">Inline Wide</option>
+              <option value="sidebar-skyscraper">Sidebar Rail</option>
+              <option value="mobile-anchor">Mobile Anchor</option>
               <option value="footer-leaderboard">Footer Leaderboard</option>
             </select>
           </div>
@@ -4098,7 +4827,22 @@
         </div>
       </div>
       <div class="dev-section">
-        <div class="dev-section-title">💉 Inject Image Anywhere</div>
+        <div class="dev-section-title">📢 Ads — inventory &amp; delivery</div>
+        <div id="devAdsAdmin">
+          <span style="color:var(--text-muted);font-size:.76rem">Open this panel to load the ad book.</span>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <button class="dev-btn" onclick="loadAdsAdmin()" style="flex:1">🔄 Refresh</button>
+          <button class="dev-btn" onclick="window.open('/api/ads/admin','_blank')" style="flex:1;background:var(--cyan)">JSON</button>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:6px">
+          <input class="dev-select" id="devAdsToken" placeholder="X-Ads-Token (only if ADS_ADMIN_TOKEN is set)"
+            style="flex:1;min-width:0" autocomplete="off">
+          <button class="dev-btn" onclick="saveAdsToken()" style="flex:none">Save</button>
+        </div>
+      </div>
+      <div class="dev-section">
+        <div class="dev-section-title">🖼️ Inject image anywhere</div>
         <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px">
           <div style="display:flex;gap:6px;align-items:center">
             <input type="file" id="devImgFile" accept="image/png,image/jpeg,image/gif,image/webp" style="font-size:.76rem;color:var(--text);flex:1">
@@ -4143,7 +4887,7 @@
         </div>
       </div>
       <div class="dev-section">
-        <div class="dev-section-title">🌐 Cross-Device Sync</div>
+        <div class="dev-section-title">🌐 Cross-device sync</div>
         <p style="font-size:.72rem;color:var(--text-muted);margin-bottom:8px">Save all your dev changes (layout, content, ads, theme, location) to the server so they appear on any device.</p>
         <div id="lastSyncCard" style="padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--border);margin-bottom:10px">
           <div style="font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px">📌 Last Sync</div>
@@ -4159,7 +4903,7 @@
         <div id="syncStatus" style="margin-top:6px;font-size:.72rem;color:var(--text-muted)"></div>
       </div>
       <div class="dev-section">
-        <div class="dev-section-title">🔀 Move Sections (Drag Mode)</div>
+        <div class="dev-section-title">🔀 Move sections (drag mode)</div>
         <p style="font-size:.72rem;color:var(--text-muted);margin-bottom:8px">Enable drag mode to move any page section to a new position. Layout persists across reloads.</p>
         <button class="dev-btn" id="devDragToggle" onclick="toggleDragMode()" style="width:100%;margin-bottom:6px">🖱️ Enable Drag Mode</button>
         <div style="display:flex;gap:6px">
@@ -4169,7 +4913,7 @@
         <div id="layoutStatus" style="margin-top:6px;font-size:.72rem;color:var(--text-muted)"></div>
       </div>
       <div class="dev-section">
-        <div class="dev-section-title">Edit Footer Content</div>
+        <div class="dev-section-title">📝 Edit page content</div>
         <button class="dev-btn" onclick="openEditOverlay('legal')" style="width:100%;margin-bottom:6px">⚖️ Edit Legal
           Text</button>
         <button class="dev-btn" onclick="openEditOverlay('contact')" style="width:100%;margin-bottom:6px">📬 Edit
@@ -4179,7 +4923,7 @@
         <button class="dev-btn" onclick="openEditOverlay('cookie')" style="width:100%">🍪 Edit Cookie Banner</button>
       </div>
       <div class="dev-section">
-        <div class="dev-section-title">📑 Toggle Nav Tabs</div>
+        <div class="dev-section-title">📑 Toggle nav tabs</div>
         <p style="font-size:.72rem;color:var(--text-muted);margin-bottom:8px">Show or hide navigation tabs. Hidden tabs still work via direct URL.</p>
         <div id="devTabToggles" style="display:flex;flex-wrap:wrap;gap:6px"></div>
         <div style="display:flex;gap:6px;margin-top:8px">
@@ -4188,7 +4932,26 @@
         </div>
       </div>
       <div class="dev-section">
-        <div class="dev-section-title">Quick Actions</div>
+        <div class="dev-section-title">☕ Support / donate links</div>
+        <p style="font-size:.72rem;color:var(--text-muted);margin-bottom:8px">Paste your own Buy Me a Coffee, Ko-fi or
+          PayPal link. It is saved on the server and shown on the public support card. Until you save one, the card
+          says “support links coming soon” instead of sending visitors to an unverified page.</p>
+        <input class="dev-input" id="devCoffeeUrl" type="url" placeholder="https://www.buymeacoffee.com/yourname"
+          autocomplete="off" spellcheck="false">
+        <input class="dev-input" id="devDonateUrl" type="url" placeholder="https://ko-fi.com/yourname (optional)"
+          autocomplete="off" spellcheck="false">
+        <input class="dev-input" id="devSupportLabel" type="text" placeholder="Button label (optional, e.g. Buy me a coffee)"
+          maxlength="60" autocomplete="off">
+        <button class="dev-btn" onclick="saveSupportLinks()" style="width:100%">💾 Save Support Links</button>
+        <div class="dev-support-status" id="devSupportStatus">Loading…</div>
+      </div>
+      <div class="dev-section">
+        <div class="dev-section-title">🧪 Diagnostics, links &amp; reset</div>
+        <div class="dev-row2" style="margin-bottom:10px">
+          <button class="dev-btn" type="button" onclick="copyDevDiagnostics()">📋 Copy diagnostics</button>
+          <button class="dev-btn dev-danger" type="button" onclick="resetDevSettings()">♻️ Reset dev settings</button>
+        </div>
+        <div class="dev-subhead">API endpoints (open in a new tab)</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button class="dev-btn" onclick="window.open('/docs','_blank')">Swagger /docs</button>
           <button class="dev-btn" onclick="window.open('/api/platforms','_blank')">/api/platforms</button>
@@ -4205,6 +4968,7 @@
     /* ================= Constants & state ================= */
     const PLATFORM_COLORS = {
       noon: '#facc15', lulu: '#f43f5e', carrefour: '#3b82f6',
+      instashop: '#84cc16',
       elgrocer: '#10b981', talabat: '#fb923c', choithrams: '#a855f7', spinneys: '#22c55e',
       kibsons: '#06b6d4', amazon: '#ff9900', grandiose: '#14b8a6', unioncoop: '#8b5cf6',
       deliveroo: '#00ccbc', smiles: '#d946ef', viva: '#ef4444'
@@ -4223,6 +4987,7 @@
     const GRADIENT_COLORS = ['#6366f1', '#a855f7', '#ec4899', '#10b981', '#f59e0b', '#22d3ee', '#3b82f6', '#f43f5e', '#84cc16'];
     const ALL_SCRAPERS_MAP = {
       noon: 'Noon Groceries', lulu: 'Lulu Hypermarket',
+      instashop: 'Instashop',
       carrefour: 'Carrefour UAE', choithrams: 'Choithrams', spinneys: 'Spinneys',
       kibsons: 'Kibsons', amazon: 'Amazon Fresh', talabat: 'Talabat Market',
       grandiose: 'Grandiose', unioncoop: 'Union Coop', deliveroo: 'Deliveroo HOP',
@@ -4409,276 +5174,89 @@
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
       $('panel-' + name).classList.add('active');
       if (name === 'history') loadTrackedQueries();
-      if (name === 'food') loadFoodPlatforms();
     }
 
-    /* ================= Food Delivery Tab ================= */
-    let foodQueries = [];
-    let foodSearchResults = {};
-    let foodStreaming = false;
-    let foodAbortCtrl = null;
-    let foodActivePlatforms = new Set();
-    let foodPlatformStatuses = {};
-    const FOOD_QUICK_ITEMS = ['pizza', 'burger', 'shawarma', 'sushi', 'burrito', 'pasta', 'fried chicken', 'biryani', 'noodles', 'steak'];
-    const FOOD_PLATFORM_COLORS = {
-      'talabat food': '#ff6b35', 'deliveroo food': '#00ccbc',
-      'noon food': '#f5e642', 'keeta': '#ff4444', 'careem food': '#00b389'
-    };
+    /* Switch tabs from inside a panel (keeps the nav pill in sync). */
+    function switchTabTo(name) {
+      const tab = document.querySelector(`.nav-tab[data-tab="${name}"]`);
+      if (tab) tab.click(); else switchTab(name);
+    }
 
-    (function initFoodTab() {
-      // Quick chips
-      const el = $('foodQuickChips');
-      if (!el) return;
-      FOOD_QUICK_ITEMS.forEach(item => {
-        const b = document.createElement('button');
-        b.className = 'chip';
-        b.textContent = item;
-        b.onclick = () => {
-          if (!foodQueries.includes(item)) { foodQueries.push(item); renderFoodTags(); }
-          $('foodSearchInput').value = '';
-          doFoodSearch();
-        };
-        el.appendChild(b);
-      });
+    /* ================= Support / Donate links ================= */
+    /* The owner pastes their own payment link in the dev panel (see
+       "☕ Support / Donate Links"); it is stored server-side by /api/support.
+       With nothing saved the card stays honest: no button, no invented page. */
+    function applySupportLinks(d) {
+      const data = d || {};
+      const coffee = data.coffee_url || data.donate_url || '';
+      const donate = data.donate_url || data.coffee_url || '';
+      const btn = $('donateBtn'), alt = $('donateBtnAlt');
+      const actions = $('donateActions'), pending = $('donatePlaceholder'), note = $('donateNote');
+      const configured = !!(coffee || donate);
 
-      // Tag input
-      $('foodSearchInput').addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ',') {
-          e.preventDefault();
-          const parts = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
-          parts.forEach(v => { if (!foodQueries.includes(v)) foodQueries.push(v); });
-          if (parts.length) { renderFoodTags(); e.target.value = ''; }
-          if (e.key === 'Enter') doFoodSearch();
-        } else if (e.key === 'Backspace' && !e.target.value && foodQueries.length) {
-          foodQueries.pop(); renderFoodTags();
+      if (btn) {
+        btn.hidden = !coffee;
+        if (coffee) {
+          btn.href = coffee;
+          btn.textContent = data.label ? '☕ ' + data.label : '☕ Buy Me a Coffee';
         }
+      }
+      if (alt) {
+        alt.hidden = !donate;
+        if (donate) alt.href = donate;
+      }
+      if (actions) actions.hidden = !configured;
+      if (pending) pending.hidden = configured;
+      if (note) note.hidden = !configured;
+    }
+
+    fetch('/api/support').then(r => r.json()).then(applySupportLinks)
+      .catch(() => applySupportLinks({}));
+
+    function loadSupportLinksEditor() {
+      const status = $('devSupportStatus');
+      fetch('/api/support').then(r => r.json()).then(d => {
+        if ($('devCoffeeUrl')) $('devCoffeeUrl').value = d.coffee_url || '';
+        if ($('devDonateUrl')) $('devDonateUrl').value = d.donate_url || '';
+        if ($('devSupportLabel')) $('devSupportLabel').value = d.label || '';
+        if (status) {
+          status.textContent = d.configured
+            ? '✅ Saved — the public support card links to your page.'
+            : '⌛ No link saved yet — the public card says “support links coming soon”.';
+        }
+        applySupportLinks(d);
+      }).catch(() => {
+        if (status) status.textContent = '⚠️ Could not load support links from the server.';
       });
-
-      // Cancel button
-      const cancelBtn = $('foodCancelBtn');
-      if (cancelBtn) cancelBtn.onclick = () => { if (foodAbortCtrl) foodAbortCtrl.abort(); };
-    })();
-
-    function renderFoodTags() {
-      const el = $('foodTagRow');
-      if (!el) return;
-      el.innerHTML = foodQueries.map((q, i) => 
-        `<span class="tag">${esc(q)}<button class="remove" onclick="foodQueries.splice(${i},1);renderFoodTags();" aria-label="Remove">×</button></span>`
-      ).join('');
     }
 
-    function loadFoodPlatforms() {
-      const el = $('foodPlatforms');
-      if (!el || el.children.length > 0) return;
-      fetch('/api/food/platforms').then(r => r.json()).then(d => {
-        d.platforms.forEach((p, i) => {
-          const color = FOOD_PLATFORM_COLORS[p.name.toLowerCase()] || GRADIENT_COLORS[i % GRADIENT_COLORS.length];
-          const pill = document.createElement('button');
-          pill.type = 'button';
-          pill.className = 'platform-pill active';
-          pill.setAttribute('aria-pressed', 'true');
-          pill.innerHTML = `<span class="pdot" style="background:${color};box-shadow:0 0 8px ${color}"></span>${esc(p.name)}`;
-          pill.dataset.key = p.key;
-          pill.onclick = () => {
-            const on = pill.classList.toggle('active');
-            on ? foodActivePlatforms.add(p.key) : foodActivePlatforms.delete(p.key);
-            pill.setAttribute('aria-pressed', String(on));
-            pill.style.borderColor = on ? color : '';
-            pill.style.background = on ? rgba(color, .14) : '';
-          };
-          el.appendChild(pill);
-          foodActivePlatforms.add(p.key);
-          pill.style.borderColor = color;
-          pill.style.background = rgba(color, .14);
-        });
-      }).catch(() => toast('Could not load food platforms', 'error'));
-    }
-
-    function renderFoodSummary() {
-      // Count products and deals
-      let total = 0, deals = 0, savings = 0;
-      Object.values(foodSearchResults).forEach(r => {
-        (r.products || []).forEach(p => {
-          total++;
-          if (p.offer && p.offer.offer_type && p.offer.offer_type !== 'none') deals++;
-          if (p.offer && p.offer.savings) savings += p.offer.savings;
-        });
-      });
-      const st = $('statResults'); if (st) st.textContent = String(total);
-      const sd = $('statDeals'); if (sd) sd.textContent = String(deals);
-      const ss = $('statSavings'); if (ss) ss.textContent = fmtAED(savings);
-    }
-
-    function renderFoodProgressPlatformChips() {
-      const el = $('foodProgPlatforms');
-      if (!el) return;
-      const chips = Object.entries(foodPlatformStatuses).map(([name, status]) => {
-        const color = FOOD_PLATFORM_COLORS[name.toLowerCase()] || platformColor(name);
-        const statusLabel = status === 'done' ? '✓' : status === 'error' ? '✕' : status === 'scanning' ? '…' : '';
-        return `<span class="prog-pchip ${status}"><span class="pc-dot" style="background:${status === 'scanning' ? color : ''}"></span>${esc(name)} ${statusLabel}</span>`;
-      }).join('');
-      el.innerHTML = chips;
-    }
-
-    function renderFoodProductCard(product, i, platformColorFn) {
-      const pcolor = FOOD_PLATFORM_COLORS[(product.platform || '').toLowerCase()] || platformColorFn(product.platform);
-      const hasOffer = product.offer && product.offer.offer_type && product.offer.offer_type !== 'none';
-      const isBest = i === 0 && product.price_aed > 0;
-
-      return `<div class="pcard ${isBest ? 'best' : ''}" style="--pc:${pcolor};--i:${i}">
-        <div class="pcard-top">
-          <span class="pbadge"><span class="pdot"></span>${esc(product.platform)}</span>
-          ${product.url ? `<a class="pcard-link" href="${esc(product.url)}" target="_blank" rel="noopener" title="Open in app">↗</a>` : ''}
-        </div>
-        <div class="pcard-title">${esc(product.title)}</div>
-        <div class="pcard-price-row">
-          <span class="pcard-price">${fmtAED(product.price_aed)}</span>
-          ${product.original_price_aed ? `<span class="pcard-orig">${fmtAED(product.original_price_aed)}</span>` : ''}
-        </div>
-        ${hasOffer ? `<div class="pcard-offer">🏷️ ${esc(product.offer.badge_text || product.offer.offer_type)}</div>` : ''}
-        ${isBest ? '<div class="pcard-best">🏆 CHEAPEST</div>' : ''}
-      </div>`;
-    }
-
-    async function doFoodSearch() {
-      try { $('foodSearchInput').blur(); } catch (e) { }
-      if (foodStreaming) return;
-      const inp = $('foodSearchInput').value.trim().replace(/,$/, '');
-      if (inp && !foodQueries.includes(inp)) { foodQueries.push(inp); renderFoodTags(); $('foodSearchInput').value = ''; }
-      if (!foodQueries.length) { toast('Add at least one food item to search for', 'error'); return; }
-
-      foodStreaming = true;
-      foodSearchResults = {};
-      foodPlatformStatuses = {};
-      [...foodActivePlatforms].forEach(k => {
-        const name = ALL_SCRAPERS_MAP[k] || k;
-        foodPlatformStatuses[name] = 'waiting';
-      });
-      renderFoodProgressPlatformChips();
-
-      const btn = $('foodSearchBtn');
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner"></span> Searching…';
-      $('foodSearchProgress').hidden = false;
-      $('foodProgFill').style.width = '0%';
-      $('foodProgPct').textContent = '0%';
-      $('foodProgText').textContent = `Searching ${foodQueries.length} food item(s) across ${foodActivePlatforms.size} platforms…`;
-      $('foodResults').innerHTML = '';
-
-      // Render skeletons
-      foodQueries.forEach(q => {
-        const g = document.createElement('div');
-        g.className = 'query-group sk-group';
-        g.id = 'foodGroup-' + q.replace(/[^a-z0-9]/gi, '_');
-        g.innerHTML = `<div class="qhead"><span class="qname">🍽️ ${esc(q)}</span></div><div class="pgrid">${Array(3).fill('<div class="pcard sk-card"></div>').join('')}</div>`;
-        $('foodResults').appendChild(g);
-      });
-
-      foodAbortCtrl = new AbortController();
-      const platforms = [...foodActivePlatforms];
-      const total = foodQueries.length;
-      let done = 0;
-      let platformsTotal = foodActivePlatforms.size || 1;
-      let platformsDone = 0;
-
+    async function saveSupportLinks() {
+      const status = $('devSupportStatus');
+      const body = {
+        coffee_url: ($('devCoffeeUrl').value || '').trim(),
+        donate_url: ($('devDonateUrl').value || '').trim(),
+        label: ($('devSupportLabel').value || '').trim()
+      };
+      if (status) status.textContent = 'Saving…';
       try {
-        const resp = await fetch('/api/food/search/stream', {
+        const resp = await fetch('/api/support', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ queries: foodQueries, platforms, location: currentLocation }),
-          signal: foodAbortCtrl.signal
+          body: JSON.stringify(body)
         });
-        if (!resp.ok) throw new Error('Server responded ' + resp.status);
-
-        const reader = resp.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-
-        while (true) {
-          const { done: d, value } = await reader.read();
-          if (d) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop();
-          for (const line of lines) {
-            if (line.startsWith('data: ')) {
-              try {
-                const data = JSON.parse(line.slice(6));
-                if (data.type === 'result') {
-                  done++;
-                  foodSearchResults[data.query] = data.data;
-                  renderFoodQueryGroup(data.query, data.data);
-                }
-                if (data.type === 'platform' && data.platform) {
-                  const name = data.platform;
-                  if (data.status === 'start') foodPlatformStatuses[name] = 'scanning';
-                  else if (data.status === 'done') { foodPlatformStatuses[name] = 'done'; platformsDone++; }
-                  else if (data.status === 'error') { foodPlatformStatuses[name] = 'error'; platformsDone++; }
-                  renderFoodProgressPlatformChips();
-                }
-                if (data.type === 'status' && data.total_platforms) {
-                  platformsTotal = data.total_platforms;
-                }
-                // Update progress
-                const denom = Math.max(total * platformsTotal, 1);
-                const pct = Math.round(((done * platformsTotal) + platformsDone) / denom * 100);
-                $('foodProgFill').style.width = Math.min(100, pct) + '%';
-                $('foodProgPct').textContent = pct + '%';
-              } catch (e) { }
-            }
-          }
+        const d = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(d.detail || ('Server responded ' + resp.status));
+        applySupportLinks(d);
+        if (status) {
+          status.textContent = d.configured
+            ? '✅ Saved. The support card now uses your link.'
+            : '✅ Saved, but both links are empty — the card still says coming soon.';
         }
-        // Remove skeleton groups
-        document.querySelectorAll('#foodResults .sk-group').forEach(g => {
-          if (!g.querySelector('.pcard:not(.sk-card)')) g.remove();
-        });
-        $('foodProgFill').style.width = '100%';
-        $('foodProgPct').textContent = '100%';
-        $('foodProgText').textContent = done > 0 ? 'Done!' : 'No results';
+        toast(d.configured ? 'Support links saved' : 'Support links cleared', d.configured ? 'success' : 'info');
       } catch (e) {
-        if (e.name !== 'AbortError') {
-          toast('Food search failed: ' + e.message, 'error');
-        } else {
-          toast('Search cancelled', 'info');
-          document.querySelectorAll('#foodResults .sk-group').forEach(g => g.remove());
-        }
+        if (status) status.textContent = '❌ ' + e.message;
+        toast('Could not save support links: ' + e.message, 'error');
       }
-
-      if (!Object.keys(foodSearchResults).length) {
-        $('foodResults').innerHTML = '<div style="text-align:center;padding:60px 20px;color:var(--text-muted)"><div style="font-size:3rem;margin-bottom:12px">🍽️</div><div style="font-size:1.2rem;font-weight:700;margin-bottom:8px">No food results found</div><div style="font-size:.9rem">The food delivery apps may be blocking or offline. Try again in a moment.</div></div>';
-      }
-
-      foodStreaming = false;
-      foodAbortCtrl = null;
-      btn.disabled = false;
-      btn.innerHTML = '🍽️ Search Food <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-      $('foodSearchProgress').hidden = true;
-      renderFoodSummary();
-    }
-
-    function renderFoodQueryGroup(query, result) {
-      const gid = 'foodGroup-' + query.replace(/[^a-z0-9]/gi, '_');
-      let group = $(gid);
-      if (!group) {
-        group = document.createElement('div');
-        group.className = 'query-group';
-        group.id = gid;
-        $('foodResults').appendChild(group);
-      }
-      const products = result.products || [];
-      const cheapest = products.length ? Math.min(...products.filter(p => p.price_aed > 0).map(p => p.price_aed)) : 0;
-
-      group.innerHTML = `
-        <div class="qhead">
-          <span class="qname">🍽️ ${esc(query)}</span>
-          <span class="qcount">${products.length} items</span>
-          ${cheapest > 0 ? `<span class="qcheap"><span class="trend">💰</span> From ${fmtAED(cheapest)}</span>` : ''}
-        </div>
-        <div class="pgrid">
-          ${products.map((p, i) => renderFoodProductCard(p, i, platformColor)).join('')}
-        </div>
-        ${result.errors && result.errors.length ? `<div style="margin-top:10px;font-size:.78rem;color:var(--text-muted)">${result.errors.map(e => '⚠️ ' + esc(e)).join('<br>')}</div>` : ''}
-      `;
     }
 
     /* ================= Version ================= */
@@ -4918,6 +5496,8 @@
       btn.innerHTML = 'Search <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
       $('searchProgress').hidden = true;
       renderSummary();
+      // Ads are contextual: re-resolve them against the new search term.
+      try { window.PPAds && window.PPAds.refresh('search'); } catch (_) { }
     }
 
     function setProgress(pct) { $('progFill').style.width = Math.min(100, Math.max(0, pct)) + '%'; }
@@ -5221,10 +5801,19 @@
       const hasResults = Object.keys(searchResults).length > 0;
       if (summary) summary.remove();
       if (hasResults) {
+        // A cached answer is labelled with its age — an old price is never
+        // presented as a fresh scrape.
+        const cachedAges = Object.values(searchResults)
+          .filter(r => r && r.cached)
+          .map(r => Math.round(r.cache_age_seconds || 0));
+        const cacheNote = cachedAges.length
+          ? ` · <span class="saved" title="Reused from a recent search to keep it fast">⚡ cached ${Math.max(...cachedAges)}s ago</span>`
+          : '';
         const s = document.createElement('div');
         s.className = 'res-summary';
         s.innerHTML = `<span class="pulse-dot"></span>      📍 ${esc(currentLocation.name)} · ${queries.length} item${queries.length > 1 ? 's' : ''} · ${totals.products} products · <b>${totals.deals} deals</b>` +
           (totals.savings > 0 ? ` · <span class="saved">${fmtAED(totals.savings)} potential savings</span>` : '') +
+          cacheNote +
           ` <button class="sort-tab${dealsOnly ? ' active' : ''}" id="dealsToggle" onclick="toggleDealsOnly()" style="margin-left:8px">🏷️ Deals Only${dealsOnly ? ' ✓' : ''}</button>`;
         el.prepend(s);
       }
@@ -5921,6 +6510,15 @@
       return count;
     }
 
+    // The dev ad editor accepts only http(s) or same-origin paths, so a typo (or
+    // a pasted javascript: URL) can never become a live link.
+    function devAdUrl(raw) {
+      const value = String(raw || '').trim();
+      if (/^https?:\/\//i.test(value)) return value;
+      if (value.charAt(0) === '/' && value.charAt(1) !== '/') return value;
+      return 'https://example.com';
+    }
+
     function showSyncDeviceInfo(settings) {
       const el = $('lastSyncContent');
       if (!el) return;
@@ -6056,9 +6654,294 @@
           showSyncDeviceInfo(null);
         }
         renderTabToggles();
+        loadSupportLinksEditor();
+        // Ads inventory/delivery view (GET /api/ads/admin).
+        const tokenField = $('devAdsToken');
+        if (tokenField) {
+          try { tokenField.value = localStorage.getItem(ADS_TOKEN_KEY) || ''; } catch (_) { }
+        }
+        loadAdsAdmin();
       }
     }
     $('devFab').addEventListener('click', toggleDevPanel);
+
+    /* ================= Dev panel clarity layer ================= */
+    // The panel was built one feature at a time, so it read as one long flat list.
+    // This layer adds a search box, collapsible sections with a plain-language
+    // description and a live status chip, a status summary, and one reset button.
+    // It only reads the ids/controls that already existed; it changes no behaviour.
+    const DEV_SECTION_INFO = {
+      serverenvironment: { key: 'env', keywords: 'server environment backend api python playwright host port origins scrapers localhost running dev mode', desc: 'Read-only facts about the running backend — runtime versions, the port it listens on, which origins may call it, and how many storefront scrapers are loaded.' },
+      feedbackcomplaints: { key: 'feedback', keywords: 'feedback bug report complaint wrong price feature request message send', desc: 'Sends a report to the server with the category you pick. Same endpoint the public feedback card uses.' },
+      adsimulator: { key: 'ads', keywords: 'ad creative headline image video slot inject simulated preview banner', desc: 'Builds a throwaway creative and injects it into the live ad slots on this page so you can see how it renders. Stays in this browser — other visitors never see it.' },
+      adsinventorydelivery: { key: 'adsbook', keywords: 'ad inventory creatives slots impressions clicks ctr caps priority weight house paid validate fit', desc: 'The real ad book the server serves: every slot and creative with its priority, weight and caps, plus impressions, clicks and CTR. Validate checks a creative against its slot; Fit resizes the media.' },
+      injectimageanywhere: { key: 'inject', keywords: 'image inject insert anywhere padding radius background placement link', desc: 'Drops an image into an exact spot on the page (before or after each named section), with padding, corner radius and background colour. Preview only, this browser only.' },
+      crossdevicesync: { key: 'sync', keywords: 'sync server save load clear device phone cross-device copy', desc: 'Copies everything this panel can change — layout, text, ads, theme, location, tabs — up to the server, and pulls it back on another device. Load overwrites the copy in this browser.' },
+      movesectionsdragmode: { key: 'layout', keywords: 'drag layout order move sections reorder save reset position', desc: 'Turns on drag handles so any page section can be moved. The new order is stored in this browser until you save or reset it.' },
+      editpagecontent: { key: 'content', keywords: 'legal contact feedback cookie footer text edit content privacy terms', desc: 'Opens the inline editor for the footer blocks: legal text, contact details, the feedback prompt and the cookie banner. Saved in this browser.' },
+      togglenavtabs: { key: 'tabs', keywords: 'nav tabs navigation hide show visibility menu', desc: 'Shows or hides top navigation tabs. A hidden tab still opens by direct URL, so hide rather than delete when testing.' },
+      supportdonatelinks: { key: 'support', keywords: 'support donate coffee ko-fi paypal links button', desc: 'Sets the public support card\u2019s links. Until a real link is saved the card says \u201csupport links coming soon\u201d instead of pointing at an unverified page.' },
+      diagnosticslinksreset: { key: 'diag', keywords: 'diagnostics copy reset danger clear localstorage api swagger health snapshot bug report', desc: 'Copy a client + server diagnostic snapshot for a bug report, reset everything this panel saved, or jump to an API endpoint.' }
+    };
+
+    const DEV_KEY_LABELS = {
+      layout: 'page layout', legal: 'legal text', contact: 'contact info',
+      feedback_prompt: 'feedback prompt', cookie_text: 'cookie banner text',
+      cookie_collapsed: 'cookie banner state', simulated_ad: 'simulated ad',
+      ad_img_data: 'ad image', ad_video_data: 'ad video', theme: 'theme',
+      location: 'location', dev_mode: 'persistent dev mode',
+      cookie_consent: 'cookie consent', tab_visibility: 'nav tab visibility'
+    };
+
+    let devLastSyncAt = null;
+    let devSyncFetchedAt = 0;
+
+    function devLsGet(key) {
+      try { return localStorage.getItem(key); } catch (_) { return null; }
+    }
+
+    function devOverrideList() {
+      return Object.keys(DEV_SETTINGS_KEYS).filter(k => devLsGet(DEV_SETTINGS_KEYS[k]) !== null);
+    }
+
+    function devSectionKey(title) {
+      return String(title || '').toLowerCase().replace(/[^a-z]/g, '');
+    }
+
+    function devRelativeTime(iso) {
+      const t = new Date(iso).getTime();
+      if (!isFinite(t)) return 'synced';
+      const mins = Math.floor((Date.now() - t) / 60000);
+      if (mins < 1) return 'just now';
+      if (mins < 60) return mins + 'm ago';
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return hrs + 'h ago';
+      return Math.floor(hrs / 24) + 'd ago';
+    }
+
+    function devChip(key) {
+      const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+      switch (key) {
+        case 'env':
+          return { text: local ? 'local' : 'remote', cls: local ? 'on' : 'warn' };
+        case 'sync':
+          return devLastSyncAt
+            ? { text: devRelativeTime(devLastSyncAt), cls: 'on' }
+            : { text: 'not synced', cls: 'off' };
+        case 'layout':
+          return devLsGet(DEV_SETTINGS_KEYS.layout)
+            ? { text: 'custom', cls: 'warn' }
+            : { text: 'default', cls: 'off' };
+        case 'content': {
+          const edited = ['legal', 'contact', 'feedback_prompt', 'cookie_text']
+            .filter(k => devLsGet(DEV_SETTINGS_KEYS[k]) !== null).length;
+          return edited ? { text: edited + ' edited', cls: 'warn' } : { text: 'untouched', cls: 'off' };
+        }
+        case 'tabs': {
+          const vis = loadTabVisibility();
+          const shown = NAV_TAB_DEFS.filter(t => vis[t.key] !== false).length;
+          return {
+            text: shown + '/' + NAV_TAB_DEFS.length + ' shown',
+            cls: shown === NAV_TAB_DEFS.length ? 'off' : 'warn'
+          };
+        }
+        case 'ads':
+          return devLsGet(DEV_SETTINGS_KEYS.simulated_ad)
+            ? { text: 'injected', cls: 'warn' }
+            : { text: 'idle', cls: 'off' };
+        case 'diag': {
+          const n = devOverrideList().length;
+          return { text: n ? n + ' saved' : 'clean', cls: n ? 'warn' : 'on' };
+        }
+        default:
+          return null;
+      }
+    }
+
+    function devRenderStatus() {
+      const grid = $('devStatusGrid');
+      if (!grid) return;
+      const overrides = devOverrideList();
+      const total = Object.keys(DEV_SETTINGS_KEYS).length;
+      const persistent = devLsGet('pp-dev-mode') === 'true';
+      const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+      const rows = [
+        ['Dev mode', persistent ? 'persistent · loads every visit'
+          : (local ? 'session only · local host' : 'session only · ?dev=true')],
+        ['Saved on this device', overrides.length
+          ? overrides.length + ' of ' + total + ' — ' + overrides.slice(0, 4).map(k => DEV_KEY_LABELS[k] || k).join(', ') + (overrides.length > 4 ? '…' : '')
+          : 'nothing yet — all defaults'],
+        ['Theme', document.documentElement.dataset.theme || 'system'],
+        ['Server sync', devLastSyncAt ? 'last save ' + devRelativeTime(devLastSyncAt) : 'not synced yet']
+      ];
+      grid.innerHTML = rows.map(([k, v]) =>
+        `<div class="dev-status-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+    }
+
+    async function devRefreshSync() {
+      if (Date.now() - devSyncFetchedAt < 8000) return;
+      devSyncFetchedAt = Date.now();
+      try {
+        const resp = await fetch('/api/dev/settings');
+        const s = await resp.json();
+        devLastSyncAt = (s && s._saved_at) || null;
+        devRenderStatus();
+      } catch (_) { /* offline: the row simply stays unknown */ }
+    }
+
+    function devInitPanelUX() {
+      const panel = $('devPanel');
+      if (!panel || panel.dataset.uxReady === '1') return false;
+      panel.dataset.uxReady = '1';
+
+      panel.querySelectorAll('.dev-panel-body > .dev-section').forEach(sec => {
+        const titleEl = sec.querySelector('.dev-section-title');
+        if (!titleEl) return;
+        const info = DEV_SECTION_INFO[devSectionKey(titleEl.textContent)] || { key: 'misc', keywords: '', desc: '' };
+
+        const body = document.createElement('div');
+        body.className = 'dev-section-body';
+        while (titleEl.nextSibling) body.appendChild(titleEl.nextSibling);
+
+        const head = document.createElement('button');
+        head.type = 'button';
+        head.className = 'dev-section-head';
+        head.innerHTML = `<span class="dev-section-title">${esc((titleEl.textContent || '').trim())}</span>` +
+          `<span class="dev-chip" data-chip hidden></span><span class="dev-chevron">▾</span>`;
+        titleEl.replaceWith(head);
+
+        sec.appendChild(body);
+        sec.dataset.devKey = info.key;
+        sec.dataset.devKeywords = info.keywords || '';
+        if (info.desc) body.insertAdjacentHTML('afterbegin', `<p class="dev-help">${info.desc}</p>`);
+        sec.classList.add('collapsed');
+        head.addEventListener('click', () => {
+          sec.classList.toggle('collapsed');
+          devUpdateSearchCount();
+        });
+      });
+
+      // Any control inside the panel can change state — refresh the summary after it runs.
+      panel.addEventListener('click', () => setTimeout(devRefreshPanel, 60));
+      panel.addEventListener('input', () => setTimeout(devRefreshPanel, 60));
+      panel.addEventListener('change', () => setTimeout(devRefreshPanel, 60));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !panel.hidden) toggleDevPanel();
+      });
+      const fab = $('devFab');
+      if (fab) fab.addEventListener('click', () => setTimeout(devRefreshPanel, 150));
+      return true;
+    }
+
+    function devRefreshPanel() {
+      const panel = $('devPanel');
+      if (!panel || panel.hidden) return;
+      devInitPanelUX();
+      panel.querySelectorAll('.dev-panel-body > .dev-section').forEach(sec => {
+        const chipEl = sec.querySelector('[data-chip]');
+        if (!chipEl) return;
+        const chip = devChip(sec.dataset.devKey);
+        chipEl.textContent = chip ? chip.text : '';
+        chipEl.className = 'dev-chip' + (chip && chip.cls ? ' ' + chip.cls : '');
+        chipEl.hidden = !chip;
+      });
+      devRenderStatus();
+      devUpdateSearchCount();
+      devRefreshSync();
+    }
+
+    function devUpdateSearchCount() {
+      const el = $('devSearchCount');
+      if (!el) return;
+      const sections = [...document.querySelectorAll('#devPanel .dev-section')];
+      const shown = sections.filter(s => !s.hidden);
+      const open = shown.filter(s => !s.classList.contains('collapsed')).length;
+      const q = (($('devSearch') || {}).value || '').trim();
+      if (q) {
+        el.textContent = `${shown.length} of ${sections.length} sections match “${q}”`;
+      } else {
+        el.textContent = `${sections.length} sections · ${open ? open + ' expanded' : 'all collapsed'}`;
+      }
+    }
+
+    function devFilterSections(raw) {
+      const q = String(raw || '').trim().toLowerCase();
+      const sections = [...document.querySelectorAll('#devPanel .dev-section')];
+      sections.forEach(sec => {
+        const hay = ((sec.dataset.devKeywords || '') + ' ' + (sec.textContent || '')).toLowerCase();
+        const hit = !q || hay.includes(q);
+        sec.hidden = !hit;
+        if (hit && q) sec.classList.remove('collapsed');
+      });
+      devUpdateSearchCount();
+    }
+
+    function devExpandAll(open) {
+      document.querySelectorAll('#devPanel .dev-section').forEach(sec => {
+        if (sec.hidden) return;
+        sec.classList.toggle('collapsed', !open);
+      });
+      devUpdateSearchCount();
+    }
+
+    function devClearSearch() {
+      const input = $('devSearch');
+      if (input) input.value = '';
+      devFilterSections('');
+      devExpandAll(false);
+    }
+
+    function resetDevSettings() {
+      const present = devOverrideList();
+      if (!present.length) {
+        toast('Nothing saved on this device — the panel is already at its defaults', 'info');
+        return;
+      }
+      const names = present.map(k => '• ' + (DEV_KEY_LABELS[k] || k)).join('\n');
+      const msg = 'Reset developer settings on THIS device?\n\nCleared:\n' + names +
+        '\n\nNot touched: the copy saved on the server (use “Clear Server Settings” in Cross-device sync for that) and the ads admin token.\n\nThe page reloads afterwards.';
+      if (!confirm(msg)) return;
+      present.forEach(k => {
+        try { localStorage.removeItem(DEV_SETTINGS_KEYS[k]); } catch (_) { }
+      });
+      toast('Developer settings cleared — reloading', 'success');
+      setTimeout(() => location.reload(), 600);
+    }
+
+    async function copyDevDiagnostics() {
+      const payload = {
+        captured_at: new Date().toISOString(),
+        page: location.origin + location.pathname,
+        user_agent: navigator.userAgent,
+        viewport: window.innerWidth + '×' + window.innerHeight + ' @' + (window.devicePixelRatio || 1) + 'x',
+        theme: document.documentElement.dataset.theme || 'system',
+        persistent_dev_mode: devLsGet('pp-dev-mode') === 'true',
+        saved_overrides: devOverrideList().map(k => DEV_KEY_LABELS[k] || k),
+        server: null,
+        server_settings_keys: null
+      };
+      try {
+        payload.server = await (await fetch('/api/dev/info')).json();
+      } catch (e) {
+        payload.server = 'unavailable: ' + e.message;
+      }
+      try {
+        const s = await (await fetch('/api/dev/settings')).json();
+        payload.server_settings_keys = Object.keys(s || {});
+      } catch (_) { /* optional */ }
+      const text = JSON.stringify(payload, null, 2);
+      try {
+        await navigator.clipboard.writeText(text);
+        toast('Diagnostics copied — paste it into the report', 'success');
+      } catch (e) {
+        console.log('[pricepulse] diagnostics\n' + text);
+        toast('Clipboard blocked — diagnostics written to the console', 'error');
+      }
+    }
+
+    (function devPanelClarityInit() {
+      try { devInitPanelUX(); } catch (e) { console.warn('dev panel clarity init failed', e); }
+    })();
 
     async function loadDevInfo() {
       try {
@@ -6075,6 +6958,160 @@
         ].map(([k, v]) => `<div class="dev-info-row"><span class="dev-k">${esc(k)}</span><span class="dev-v">${esc(String(v))}</span></div>`).join('');
       } catch (e) {
         $('devEnvInfo').innerHTML = `<span style="color:var(--red)">Failed to load: ${esc(e.message)}</span>`;
+      }
+    }
+
+    /* ================= Ads admin: inventory, delivery, fit/validate ================= */
+    const ADS_TOKEN_KEY = 'pp-ads-token';
+    let adsAdminState = null;
+
+    function adsAdminHeaders(withJson) {
+      const headers = {};
+      if (withJson) headers['Content-Type'] = 'application/json';
+      try {
+        const token = localStorage.getItem(ADS_TOKEN_KEY) || '';
+        if (token) headers['X-Ads-Token'] = token;
+      } catch (_) { }
+      return headers;
+    }
+
+    function saveAdsToken() {
+      try {
+        localStorage.setItem(ADS_TOKEN_KEY, ($('devAdsToken').value || '').trim());
+        toast('Ads admin token saved for this device', 'success');
+        loadAdsAdmin();
+      } catch (_) {
+        toast('Could not save the token', 'error');
+      }
+    }
+
+    function ctrLabel(value) {
+      return (value === null || value === undefined) ? '—' : (value * 100).toFixed(1) + '%';
+    }
+
+    async function loadAdsAdmin() {
+      const box = $('devAdsAdmin');
+      if (!box) return;
+      if (!adsAdminState) {
+        box.innerHTML = '<span style="color:var(--text-muted);font-size:.76rem">Loading ad book…</span>';
+      }
+      try {
+        const resp = await fetch('/api/ads/admin', { headers: adsAdminHeaders(false) });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const data = await resp.json();
+        adsAdminState = data;
+        renderAdsAdmin(data);
+      } catch (err) {
+        box.innerHTML = `<span style="color:var(--red);font-size:.76rem">Could not load the ad book: ${esc(err.message || err)}</span>`;
+      }
+    }
+
+    function renderAdsAdmin(data) {
+      const box = $('devAdsAdmin');
+      if (!box) return;
+      const inv = data.inventory || {};
+      const metrics = data.metrics || {};
+      const totals = metrics.totals || {};
+      const slots = Array.isArray(data.slots) ? data.slots : [];
+      const creatives = Array.isArray(data.creatives) ? data.creatives : [];
+      const stats = {};
+      (metrics.creatives || []).forEach(m => { stats[m.creative_id] = m; });
+      const days = metrics.window_days ?? 7;
+
+      const creativeRows = creatives.map((c, i) => {
+        const m = stats[c.id] || {};
+        return `<div class="dev-ad-item">
+          <div class="dev-ad-head">
+            <b>${esc(c.id)}</b>
+            <span class="dev-ad-tag ${c.is_house ? 'house' : 'paid'}">${c.is_house ? 'house' : 'paid'}</span>
+            <span class="dev-ad-tag">${esc(c.kind)}</span>
+            ${c.enabled ? '' : '<span class="dev-ad-tag off">off</span>'}
+            ${m.capped ? '<span class="dev-ad-tag capped">capped</span>' : ''}
+          </div>
+          <div class="dev-ad-sub">slot ${esc(c.slot_id)} · priority ${esc(String(c.priority))} · weight ${esc(String(c.weight))}${
+            c.starts_at ? ' · starts ' + esc(c.starts_at) : ''}${c.ends_at ? ' · ends ' + esc(c.ends_at) : ''}</div>
+          <div class="dev-ad-stats">
+            <span>👁 ${esc(String(m.impressions_window ?? 0))} / ${esc(String(days))}d</span>
+            <span>${esc(String(m.impressions_total ?? 0))} total</span>
+            <span>🖱 ${esc(String(m.clicks ?? 0))}</span>
+            <span>CTR ${esc(ctrLabel(m.ctr))}</span>
+          </div>
+          <div class="dev-ad-actions">
+            <button class="dev-btn" onclick="validateAdCreative(${i})">✓ Validate</button>
+            <button class="dev-btn" onclick="fitAdCreative(${i})" style="background:var(--cyan)">⤢ Fit</button>
+          </div>
+          <div class="dev-ad-result" id="devAdResult-${i}"></div>
+        </div>`;
+      }).join('');
+
+      const slotRows = slots.map(s => `<div class="dev-ad-slot">
+          <div class="dev-ad-head">
+            <b>${esc(s.id)}</b>
+            <span class="dev-ad-tag">${esc(s.placement)}</span>
+            ${s.enabled ? '' : '<span class="dev-ad-tag off">off</span>'}
+          </div>
+          <div class="dev-ad-sub">${esc(String(s.width))}×${esc(String(s.height))} · ${esc((s.breakpoints || []).join(' / '))}</div>
+          ${s.note ? `<div class="dev-ad-sub">${esc(s.note)}</div>` : ''}
+        </div>`).join('');
+
+      box.innerHTML = `
+        <div class="dev-ad-summary">
+          ${inv.enabled ? '🟢 ads enabled' : '🔴 ads disabled'} · ${esc(inv.network || 'network')} / ${esc(inv.publisher_id || 'publisher')}
+        </div>
+        <div class="dev-ad-totals">
+          <span>👁 ${esc(String(totals.impressions ?? 0))} impressions in ${esc(String(days))}d</span>
+          <span>🖱 ${esc(String(totals.clicks ?? 0))} clicks</span>
+          <span>${esc(String(slots.length))} slots · ${esc(String(creatives.length))} creatives · ${esc(String(totals.house_creatives ?? 0))} house</span>
+        </div>
+        <div class="dev-ad-label">Creatives</div>
+        ${creativeRows || '<div class="dev-ad-sub">No creatives in the book.</div>'}
+        <div class="dev-ad-label">Slots</div>
+        ${slotRows || '<div class="dev-ad-sub">No slots in the book.</div>'}`;
+    }
+
+    async function validateAdCreative(index) {
+      const creative = (adsAdminState && adsAdminState.creatives) ? adsAdminState.creatives[index] : null;
+      const out = $(`devAdResult-${index}`);
+      if (!creative || !out) return;
+      out.innerHTML = '<span style="color:var(--text-muted)">Checking against its slot…</span>';
+      try {
+        const resp = await fetch(`/api/ads/creatives/${encodeURIComponent(creative.id)}/validate`, {
+          method: 'POST',
+          headers: adsAdminHeaders(false)
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.detail || ('HTTP ' + resp.status));
+        if (data.validatable === false) {
+          out.innerHTML = `<span style="color:var(--text-muted)">${esc((data.problems || []).join(' · ') || 'Nothing to measure')}</span>`;
+        } else if (data.ok) {
+          const spec = data.spec || {};
+          out.innerHTML = `<span style="color:var(--green)">✓ Fits ${esc(spec.id || '')} ${esc(spec.aspect || '')}</span>`;
+        } else {
+          out.innerHTML = `<span style="color:var(--orange)">${esc((data.problems || []).join(' · ') || 'Not ready to serve')}</span>`;
+        }
+      } catch (err) {
+        out.innerHTML = `<span style="color:var(--red)">${esc(err.message || err)}</span>`;
+      }
+    }
+
+    async function fitAdCreative(index) {
+      const creative = (adsAdminState && adsAdminState.creatives) ? adsAdminState.creatives[index] : null;
+      const out = $(`devAdResult-${index}`);
+      if (!creative || !out) return;
+      out.innerHTML = '<span style="color:var(--text-muted)">Resizing to the slot…</span>';
+      try {
+        const resp = await fetch(`/api/ads/creatives/${encodeURIComponent(creative.id)}/fit`, {
+          method: 'POST',
+          headers: adsAdminHeaders(true),
+          body: JSON.stringify({ mode: 'cover' })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.detail || ('HTTP ' + resp.status));
+        const size = data.resize || {};
+        out.innerHTML = `<span style="color:var(--green)">✓ Fitted ${esc(String(size.width || '?'))}×${esc(String(size.height || '?'))} → ${esc(data.file || '')}</span>`;
+        setTimeout(loadAdsAdmin, 600);
+      } catch (err) {
+        out.innerHTML = `<span style="color:var(--red)">${esc(err.message || err)}</span>`;
       }
     }
 
@@ -6108,7 +7145,7 @@
 
     async function applySimulatedAd(data) {
       const headline = data ? data.headline : ($('devAdHeadline').value.trim() || 'Save 20% on Organic Apples!');
-      const linkUrl = data ? data.linkUrl : ($('devAdLink').value.trim() || 'https://example.com');
+      const linkUrl = devAdUrl(data ? data.linkUrl : $('devAdLink').value.trim());
       let imgUrl = data ? data.imgUrl : '';
       let videoUrl = data ? data.videoUrl : '';
       if (!data) {
@@ -6180,6 +7217,8 @@
       localStorage.removeItem('pp-ad-vid-data');
       // Also clear from server so all devices revert to defaults
       fetch('/api/ads/simulate', { method: 'DELETE' }).catch(() => {});
+      // Hand the slots back to the real placement engine.
+      setTimeout(() => { try { window.PPAds && window.PPAds.refresh('cleared'); } catch (_) { } }, 0);
       toast('All ad slots hidden & simulated ads cleared', 'info');
     }
 
@@ -6188,7 +7227,7 @@
     const _origApplySimulatedAd = applySimulatedAd;
     applySimulatedAd = async function(data) {
       const headline = data ? (data.headline || 'Ad') : ($('devAdHeadline').value.trim() || 'Save 20% on Organic Apples!');
-      const linkUrl = data ? (data.linkUrl || 'https://example.com') : ($('devAdLink').value.trim() || 'https://example.com');
+      const linkUrl = devAdUrl(data ? data.linkUrl : $('devAdLink').value.trim());
       let imgUrl = '';
       let videoUrl = '';
       if (data) {
@@ -6219,7 +7258,9 @@
 
       // Persist to server so all devices see the same ad
       try {
-        const targets = targetSlot === 'all' ? ['header-banner', 'footer-leaderboard'] : [targetSlot];
+        const targets = targetSlot === 'all'
+          ? ['header-banner', 'results-native', 'results-inline-wide', 'sidebar-skyscraper', 'mobile-anchor', 'footer-leaderboard']
+          : [targetSlot];
         const serverPayload = {
           headline, linkUrl,
           imgData: imgUrl.startsWith('data:') ? imgUrl : '',
@@ -6237,10 +7278,18 @@
 
       let slots = [];
       if (targetSlot === 'all') {
-        slots = ['adHeaderBanner', 'adFooterLeaderboard', 'adResultsNative'];
+        slots = ['adHeaderBanner', 'adResultsNative', 'adInlineWide',
+          'adSidebarSkyscraper', 'adMobileAnchor', 'adFooterLeaderboard'];
       } else {
         // map slot id to element
-        const map = { 'header-banner': 'adHeaderBanner', 'results-native': 'adResultsNative', 'footer-leaderboard': 'adFooterLeaderboard' };
+        const map = {
+          'header-banner': 'adHeaderBanner',
+          'results-native': 'adResultsNative',
+          'results-inline-wide': 'adInlineWide',
+          'sidebar-skyscraper': 'adSidebarSkyscraper',
+          'mobile-anchor': 'adMobileAnchor',
+          'footer-leaderboard': 'adFooterLeaderboard'
+        };
         const elId = map[targetSlot] || targetSlot;
         slots = [elId];
       }
@@ -6751,11 +7800,15 @@
         localStorage.setItem('pp-cookie-consent', 'accepted');
         banner.hidden = true;
         toast('Cookie consent accepted ✓', 'success');
+        // Consent changes which creatives may be served — re-resolve ads now.
+        try { window.PPAds && window.PPAds.refresh('consent'); } catch (_) { }
       });
       $('cookieDeclineBtn').addEventListener('click', () => {
         localStorage.setItem('pp-cookie-consent', 'declined');
         banner.hidden = true;
         toast('Cookie consent declined — minimal storage only', 'info');
+        // Without consent only house messages remain eligible.
+        try { window.PPAds && window.PPAds.refresh('consent'); } catch (_) { }
       });
     })();
 
@@ -6798,53 +7851,417 @@
     showEmpty('🛒', 'Ready when you are', `Type an item above or tap a quick suggestion. Prices stream in live from the available UAE grocery platforms — delivered to ${esc(currentLocation.name)}.`);
     $('statSavings').textContent = fmtAED(0);
 
-    (function initAds() {
-      // Helper: render a single ad slot from server config
-      function renderSlotFromConfig(slot) {
-        const el = document.querySelector(`[data-slot="${slot.id}"]`);
-        if (!el) return;
-        if (!slot.enabled || (!slot.headline && !slot.image_url && !slot.video_url)) {
-          el.style.display = 'none';
-          return;
-        }
-        el.style.display = '';
-        const contentEl = el.querySelector('.ad-content');
-        if (!contentEl) return;
-        const linkUrl = slot.link_url || 'https://example.com';
-        const headline = slot.headline || 'Sponsored Content';
-        if (slot.video_url) {
-          contentEl.innerHTML = `<a href="${esc(linkUrl)}" target="_blank" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;width:100%;height:100%;padding:4px 12px"><video src="${esc(slot.video_url)}" autoplay muted loop playsinline style="height:100%;max-height:85px;border-radius:8px;object-fit:cover;max-width:300px" onerror="this.style.display='none'"></video><div style="text-align:left"><div style="font-weight:700;font-size:0.88rem">${esc(headline)}</div></div></a>`;
-        } else if (slot.image_url) {
-          contentEl.innerHTML = `<a href="${esc(linkUrl)}" target="_blank" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;width:100%;height:100%;padding:4px 10px"><img src="${esc(slot.image_url)}" style="height:100%;max-height:80px;border-radius:6px;object-fit:cover" onerror="this.style.display='none'"><div style="text-align:left"><div style="font-weight:700;font-size:0.85rem">${esc(headline)}</div></div></a>`;
-        } else {
-          contentEl.innerHTML = `<a href="${esc(linkUrl)}" target="_blank" style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;padding:4px;text-decoration:none;color:inherit"><div style="font-weight:700;font-size:0.85rem">${esc(headline)}</div></a>`;
+    /* ================= Ad placements =================
+       One decision per page view comes from the placement engine in
+       backend/ads.py: it owns slot geometry, rotation weights, impression
+       caps, targeting and the consent gate. This renderer only draws what it
+       is given. It never invents a creative, never shows one without its
+       sponsorship label, and hides a slot instead of leaving an empty box. */
+    const PPAds = (function () {
+      const SPONSOR_FALLBACK = 'Sponsored';
+      const IMPRESSION_DWELL_MS = 1000;
+      const ANCHOR_KEY = 'pp_anchor_dismissed';
+      const FREQ_KEY = 'pp_ad_frequency';
+
+      const slots = Array.from(document.querySelectorAll('[data-ad-slot]'));
+      const state = {
+        token: 0,
+        last: null,
+        observers: new Map(),
+        recorded: new Set(),
+        seenCreatives: new Set(),
+      };
+
+      function adDevice() {
+        const w = window.innerWidth || 1200;
+        if (w < 640) return 'mobile';
+        if (w < 1024) return 'tablet';
+        return 'desktop';
+      }
+
+      function getVisitorId() {
+        try {
+          let id = localStorage.getItem('pp_visitor');
+          if (!id) {
+            id = 'v-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+            localStorage.setItem('pp_visitor', id);
+          }
+          return id;
+        } catch (_) {
+          return 'anonymous';
         }
       }
 
-      fetch('/api/ads/config').then(r => r.json()).then(cfg => {
-        // 1) Server-saved simulated ad takes priority
-        if (cfg.simulated && cfg.slots) {
-          cfg.slots.forEach(renderSlotFromConfig);
+      // The consent banner is the gate. No "accepted" means no paid placement
+      // (the server applies the same rule, so this is defence in depth).
+      function consentGranted() {
+        try { return localStorage.getItem('pp-cookie-consent') === 'accepted'; }
+        catch (_) { return false; }
+      }
+
+      // Absolute http(s) or a same-origin path. Anything else (javascript:,
+      // data:, unknown schemes) is dropped rather than becoming a live link.
+      function safeUrl(raw) {
+        const value = String(raw || '').trim();
+        if (!value) return '';
+        if (/^https?:\/\//i.test(value)) return value;
+        if (value.charAt(0) === '/' && value.charAt(1) !== '/') return value;
+        return '';
+      }
+
+      function sessionCounts() {
+        try { return JSON.parse(sessionStorage.getItem(FREQ_KEY) || '{}') || {}; }
+        catch (_) { return {}; }
+      }
+
+      function countSession(creativeId) {
+        try {
+          const counts = sessionCounts();
+          counts[creativeId] = (counts[creativeId] || 0) + 1;
+          sessionStorage.setItem(FREQ_KEY, JSON.stringify(counts));
+        } catch (_) { }
+      }
+
+      function currentQuery() {
+        try { return (queries && queries[0]) || ''; } catch (_) { return ''; }
+      }
+
+      function locationName() {
+        try { return (currentLocation && currentLocation.name) || ''; } catch (_) { return ''; }
+      }
+
+      function stopWatching(el) {
+        const io = state.observers.get(el.id);
+        if (io) { io.disconnect(); state.observers.delete(el.id); }
+      }
+
+      function hide(el, reason) {
+        if (!el) return;
+        stopWatching(el);
+        if (el.dataset.adSlot === 'mobile-anchor') document.body.classList.remove('has-ad-anchor');
+        el.style.display = 'none';
+        el.classList.remove('is-filled');
+        el.removeAttribute('data-ad-creative');
+        el.dataset.adReason = reason || '';
+        const sponsor = el.querySelector('.ad-sponsor');
+        if (sponsor) sponsor.remove();
+        const content = el.querySelector('.ad-content');
+        if (content) content.replaceChildren();
+      }
+
+      function hideAll(reason) {
+        slots.forEach(el => hide(el, reason));
+        state.seenCreatives.clear();
+      }
+
+      // A slot may declare the viewport range it belongs in (the desktop rail
+      // needs real room; the phone anchor would cover content on desktop).
+      function withinBounds(el) {
+        const min = parseInt(el.dataset.adMinWidth || '0', 10);
+        const max = parseInt(el.dataset.adMaxWidth || '0', 10);
+        const w = window.innerWidth || 1200;
+        if (min && w < min) return false;
+        if (max && w > max) return false;
+        return true;
+      }
+
+      function trackClick(creativeId, slotId) {
+        if (!creativeId) return;
+        try {
+          fetch('/api/ads/click', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            keepalive: true,
+            body: JSON.stringify({ creative_id: creativeId, slot_id: slotId })
+          }).catch(() => { });
+        } catch (_) { }
+      }
+
+      function recordImpression(el, placement) {
+        const creative = placement.creative || {};
+        const key = (placement.slot_id || el.dataset.adSlot) + ':' + creative.id;
+        if (!creative.id || state.recorded.has(key)) return;
+        state.recorded.add(key);
+        countSession(creative.id);
+        try {
+          fetch('/api/ads/impression', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            keepalive: true,
+            body: JSON.stringify({
+              creative_id: creative.id,
+              slot_id: placement.slot_id || el.dataset.adSlot,
+              visitor: getVisitorId(),
+              query: currentQuery(),
+              device: adDevice()
+            })
+          }).catch(() => { });
+        } catch (_) { }
+      }
+
+      // An impression is only counted once the creative has actually been on
+      // screen for a moment — never merely because it was fetched. Video
+      // creatives play only while they are being looked at.
+      function watchVisibility(el, placement) {
+        stopWatching(el);
+        const video = el.querySelector('video');
+        if (!('IntersectionObserver' in window)) {
+          recordImpression(el, placement);
+          if (video) { video.play().catch(() => { }); }
           return;
         }
-        // 2) Local simulated ad (same device)
-        const simulatedAd = localStorage.getItem('pp-simulated-ad');
-        if (simulatedAd) {
-          try { applySimulatedAd(JSON.parse(simulatedAd)); } catch (_) {}
-          return;
+        let timer = null;
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            const visible = entry.isIntersecting && entry.intersectionRatio >= 0.5;
+            if (video) {
+              if (visible) { video.play().catch(() => { }); }
+              else { video.pause(); }
+            }
+            if (visible) {
+              if (timer === null) {
+                timer = setTimeout(() => {
+                  timer = null;
+                  recordImpression(el, placement);
+                  io.disconnect();
+                  state.observers.delete(el.id);
+                }, IMPRESSION_DWELL_MS);
+              }
+            } else if (timer !== null) {
+              clearTimeout(timer);
+              timer = null;
+            }
+          });
+        }, { threshold: [0, 0.5, 1] });
+        io.observe(el);
+        state.observers.set(el.id, io);
+      }
+
+      function buildLink(url) {
+        const link = document.createElement('a');
+        link.className = 'ad-link';
+        if (url) {
+          link.href = url;
+          link.target = '_blank';
+          link.rel = 'noopener sponsored nofollow';
         }
-        // 3) Config defaults from server
-        if (cfg.slots) cfg.slots.forEach(renderSlotFromConfig);
-      }).catch(() => {
-        // On network error, fall back to localStorage or hide all ad slots
-        const simulatedAd = localStorage.getItem('pp-simulated-ad');
-        if (simulatedAd) {
-          try { applySimulatedAd(JSON.parse(simulatedAd)); } catch (_) {}
-        } else {
-          document.querySelectorAll('.ad-slot').forEach(el => { el.style.display = 'none'; });
+        return link;
+      }
+
+      function buildBody(creative, placement, slotH, url, mediaUrl, label, onMediaError) {
+        const kind = (creative.kind === 'video' || creative.kind === 'html') ? creative.kind : 'image';
+
+        if (kind === 'html' && creative.html) {
+          // Sandboxed with no permissions: an ad's markup cannot script this
+          // page, navigate it, or read storage.
+          const frame = document.createElement('iframe');
+          frame.className = 'ad-html';
+          frame.setAttribute('sandbox', '');
+          frame.setAttribute('title', label + ' advertisement');
+          frame.setAttribute('loading', 'lazy');
+          if (slotH) frame.style.height = slotH + 'px';
+          frame.srcdoc = String(creative.html);
+          return frame;
         }
+
+        if (kind === 'video' && mediaUrl) {
+          const link = buildLink(url);
+          const video = document.createElement('video');
+          video.className = 'ad-media';
+          video.muted = true;
+          video.loop = true;
+          video.playsInline = true;
+          video.preload = 'none';
+          video.setAttribute('muted', '');
+          video.setAttribute('playsinline', '');
+          video.src = mediaUrl;
+          if (slotH) video.style.maxHeight = slotH + 'px';
+          video.addEventListener('error', onMediaError);
+          link.appendChild(video);
+          if (url) link.addEventListener('click', () => trackClick(creative.id, placement.slot_id));
+          return link;
+        }
+
+        if (kind === 'image' && mediaUrl) {
+          const link = buildLink(url);
+          const img = document.createElement('img');
+          img.className = 'ad-media';
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          img.alt = creative.headline || label;
+          img.src = mediaUrl;
+          if (slotH) img.style.maxHeight = slotH + 'px';
+          img.addEventListener('error', onMediaError);
+          link.appendChild(img);
+          if (url) link.addEventListener('click', () => trackClick(creative.id, placement.slot_id));
+          return link;
+        }
+
+        // Text-only creative: the headline is the ad.
+        const box = url ? buildLink(url) : document.createElement('div');
+        box.className = url ? 'ad-link' : 'ad-plain';
+        const copy = document.createElement('div');
+        copy.className = 'ad-copy';
+        const headline = document.createElement('strong');
+        headline.textContent = creative.headline || label;
+        copy.appendChild(headline);
+        if (creative.body) {
+          const body = document.createElement('span');
+          body.textContent = creative.body;
+          copy.appendChild(body);
+        }
+        box.appendChild(copy);
+        if (url) box.addEventListener('click', () => trackClick(creative.id, placement.slot_id));
+        return box;
+      }
+
+      function render(el, placement) {
+        const creative = placement.creative || {};
+        const label = String(placement.sponsorship_label || '').trim() || SPONSOR_FALLBACK;
+
+        if (!creative.id) { hide(el, 'placement has no creative'); return; }
+        if (state.seenCreatives.has(creative.id)) { hide(el, 'already shown on this page'); return; }
+        if (!withinBounds(el)) { hide(el, 'viewport is outside this slot'); return; }
+        if (el.dataset.adSlot === 'mobile-anchor') {
+          try {
+            if (sessionStorage.getItem(ANCHOR_KEY) === '1') { hide(el, 'dismissed by visitor'); return; }
+          } catch (_) { }
+        }
+
+        const content = el.querySelector('.ad-content');
+        if (!content) return;
+        content.replaceChildren();
+
+        const geometry = String(placement.geometry || '').split('x').map(Number);
+        const slotW = geometry[0] > 0 ? geometry[0] : 0;
+        const slotH = geometry[1] > 0 ? geometry[1] : 0;
+        content.style.maxWidth = slotW ? slotW + 'px' : '';
+
+        const body = buildBody(
+          creative, placement, slotH,
+          safeUrl(creative.link_url), safeUrl(creative.file), label,
+          () => hide(el, 'creative failed to load')
+        );
+
+        const sponsor = document.createElement('span');
+        sponsor.className = 'ad-sponsor';
+        sponsor.textContent = label;
+
+        el.appendChild(sponsor);
+        content.appendChild(body);
+        el.dataset.adCreative = creative.id;
+        el.dataset.adReason = '';
+        // Drop any styling left by the dev ad preview so a real creative is
+        // never laid out with the preview's inline sizes.
+        el.classList.remove('dev-injected-ad');
+        el.style.minHeight = '';
+        if (el.dataset.adSlot === 'mobile-anchor') document.body.classList.add('has-ad-anchor');
+        el.classList.add('is-filled');
+        el.style.display = '';
+        state.seenCreatives.add(creative.id);
+        watchVisibility(el, placement);
+      }
+
+      function apply(data) {
+        state.last = data;
+        hideAll('no placement');
+        state.seenCreatives.clear();
+        if (!data || data.enabled === false) return;
+        const placements = Array.isArray(data.placements) ? data.placements : [];
+        placements.forEach((placement) => {
+          const el = slots.find(s => s.dataset.adSlot === placement.slot_id);
+          if (!el) return;   // this build has nowhere to put that slot
+          if (!placement.filled || !placement.creative) {
+            hide(el, placement.reason || 'not filled');
+            return;
+          }
+          try {
+            render(el, placement);
+          } catch (err) {
+            console.warn('[ads] could not render slot', placement.slot_id, err);
+            hide(el, 'render failed');
+          }
+        });
+      }
+
+      async function refresh(reason) {
+        const token = ++state.token;
+
+        // A developer preview owns the slots until it is cleared.
+        let preview = null;
+        try { preview = localStorage.getItem('pp-simulated-ad'); } catch (_) { }
+        if (preview) { hideAll('simulated preview active'); return; }
+
+        const payload = {
+          device: adDevice(),
+          query: currentQuery(),
+          platform: '',
+          location: locationName(),
+          consent: consentGranted(),
+          visitor: getVisitorId(),
+          record: false
+        };
+
+        try {
+          const resp = await fetch('/api/ads/placements', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const data = await resp.json();
+          if (token !== state.token) return;   // a newer request already answered
+          apply(data);
+        } catch (err) {
+          if (token !== state.token) return;
+          // No placements means no ads — never a dead placeholder box.
+          hideAll('placements unavailable');
+          console.warn('[ads] placements unavailable:', (err && err.message) || err);
+        }
+      }
+
+      function dismissAnchor() {
+        try { sessionStorage.setItem(ANCHOR_KEY, '1'); } catch (_) { }
+        const el = document.querySelector('[data-ad-slot="mobile-anchor"]');
+        if (el) hide(el, 'dismissed by visitor');
+      }
+
+      // Re-resolve when the layout changes enough to change which slots exist.
+      function layoutSignature() {
+        return [adDevice(), (window.innerWidth || 1200) >= 1500, (window.innerWidth || 1200) <= 639].join('|');
+      }
+      let layoutKey = layoutSignature();
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          const next = layoutSignature();
+          if (next === layoutKey) return;
+          layoutKey = next;
+          refresh('viewport');
+        }, 400);
       });
+
+      // Diagnostics for the dev panel and for support: what was decided, why.
+      function debug() {
+        return {
+          device: adDevice(),
+          consent: consentGranted(),
+          lastDecision: state.last,
+          counts: sessionCounts(),
+          slots: slots.map(el => ({
+            slot: el.dataset.adSlot,
+            creative: el.dataset.adCreative || '',
+            reason: el.dataset.adReason || ''
+          }))
+        };
+      }
+
+      return { refresh, dismissAnchor, debug };
     })();
+
+    window.PPAds = PPAds;
+    PPAds.refresh('init');
   </script>
 </body>
 

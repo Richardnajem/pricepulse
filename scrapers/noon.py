@@ -211,49 +211,96 @@ class NoonScraper(BaseScraper):
                     break
 
             # ── Step 4: Fallback — DOM extraction ────────────────────
+            # Product cards are links to /<slug>/N<sku>/p/. The price must come
+            # from a price element (never "the last number in the card", which
+            # used to pick up ratings, unit prices and percentages).
             if not products:
                 raw_products = await page.evaluate(r"""() => {
                     const results = [];
                     const seen = new Set();
-                    const links = document.querySelectorAll(
-                        'a[class*="productBox"], a[href*="/uae-en/"]'
-                    );
-                    for (const link of links) {
-                        const href = link.getAttribute('href');
-                        if (!href) continue;
-                        const txt = link.textContent || '';
-                        const img = link.querySelector('img');
-                        let title = img ? (img.alt || '').trim() : '';
-                        if (!title) {
-                            const m = txt.match(/([A-Z][A-Za-z0-9 ,&\-]{10,})/);
-                            title = m ? m[1].trim() : '';
+                    const links = document.querySelectorAll('a[href*="/p/"]');
+
+                    const titleOf = (link) => {
+                        const sel = '[class*="productTitle" i], [class*="product-title" i], h2, [class*="name" i]';
+                        const el = link.querySelector(sel);
+                        let t = el ? (el.getAttribute('title') || el.innerText || '').trim() : '';
+                        if (!t) {
+                            const img = link.querySelector('img[alt]');
+                            t = img ? (img.getAttribute('alt') || '').trim() : '';
                         }
-                        const prices = txt.match(/(\d+\.\d{1,2})/g);
-                        if (!title || !prices) continue;
-                        const key = title.toLowerCase();
-                        if (seen.has(key)) continue;
-                        seen.add(key);
-                        results.push({
-                            title: title.substring(0, 150),
-                            price: parseFloat(prices[prices.length - 1]),
-                            url: href.startsWith('http')
-                                ? href
-                                : 'https://www.noon.com' + href
-                        });
-                        if (results.length >= 20) break;
+                        if (!t) {
+                            const href = link.getAttribute('href') || '';
+                            const slug = (href.split('/')[2] || '').replace(/-/g, ' ').trim();
+                            t = slug ? slug.charAt(0).toUpperCase() + slug.slice(1) : '';
+                        }
+                        // Trim trailing rating / review counts from card text.
+                        return t.replace(/\s+\d(\.\d)?\s+\d*\s*$/, '').trim();
+                    };
+
+                    const priceOf = (link) => {
+                        // Price elements nest, so read them in DOM order and take
+                        // the FIRST number of the first one that has digits: that
+                        // is the current price ("D 15.79 30.73 48% OFF" → 15.79).
+                        // Anything larger in the same block is the struck-through
+                        // original; unit prices ("0.39/100ml") are smaller.
+                        const els = Array.from(link.querySelectorAll('[class*="price" i]'));
+                        for (const el of els) {
+                            const text = (el.innerText || '').replace(/\s+/g, ' ').trim();
+                            const m = text.match(/(\d{1,5}(?:,\d{3})*\.\d{1,2}|\d{1,5}(?:,\d{3})*)/);
+                            if (!m) continue;
+                            const price = parseFloat(m[0].replace(/,/g, ''));
+                            if (!(price > 0) || price > 10000) continue;
+                            let original = null;
+                            for (const raw of (text.match(/\d{1,5}(?:,\d{3})*\.\d{1,2}/g) || [])) {
+                                const n = parseFloat(raw.replace(/,/g, ''));
+                                if (n > price && n <= 10000 && (original === null || n < original)) {
+                                    original = n;
+                                }
+                            }
+                            return {price, original};
+                        }
+                        return {price: 0, original: null};
+                    };
+
+                    for (const link of links) {
+                        try {
+                            const href = link.getAttribute('href');
+                            if (!href) continue;
+                            const title = titleOf(link);
+                            if (!title || title.length < 3) continue;
+                            const {price, original} = priceOf(link);
+                            if (!(price > 0) || price > 10000) continue;
+
+                            const key = title.toLowerCase() + '|' + price;
+                            if (seen.has(key)) continue;
+                            seen.add(key);
+
+                            const img = link.querySelector('img');
+                            results.push({
+                                title: title.substring(0, 200),
+                                price: price,
+                                original: original,
+                                url: href.startsWith('http') ? href : 'https://www.noon.com' + href,
+                                image: img ? (img.getAttribute('src') || '') : ''
+                            });
+                            if (results.length >= 20) break;
+                        } catch (e) { continue; }
                     }
                     return results;
                 }""")
                 for item in raw_products:
                     if item["price"] <= 0:
                         continue
-                    offer = self._build_offer(item["price"])
+                    original = item.get("original")
+                    offer = self._build_offer(item["price"], original)
                     products.append(
                         GroceryProduct(
                             platform=self.platform_name,
                             title=item["title"],
                             price_aed=item["price"],
+                            original_price_aed=original,
                             url=item.get("url"),
+                            image_url=item.get("image") or None,
                             offer=offer,
                             search_query=query,
                         )
@@ -263,6 +310,7 @@ class NoonScraper(BaseScraper):
                 f"Extracted {len(products)} products from Noon "
                 f"(captured {len(search_responses)} API responses)"
             )
+            self._publish(products)
 
         except Exception as e:
             self.logger.error(f"Error scraping Noon: {e}")
@@ -274,7 +322,16 @@ class NoonScraper(BaseScraper):
 
         # ── Noon Minutes (minutes.noon.com) — quick-commerce items ──
         # Merge noon Minutes results into the same Noon scraper to avoid
-        # duplicate platform entries.
+        # duplicate platform entries. Each Minutes store costs several
+        # navigations, so it is only worth doing when the main search came up
+        # short — otherwise it eats the platform budget and returns nothing.
+        if len(products) >= 8 or self.out_of_time(reserve=25):
+            self.logger.debug(
+                f"Noon: skipping noon Minutes (already have {len(products)} products)"
+            )
+            self._publish(products)
+            return products
+
         try:
             minutes_products = await self._scrape_minutes(context, query)
             # Deduplicate against existing noon.com results
@@ -297,6 +354,7 @@ class NoonScraper(BaseScraper):
         except Exception as e:
             self.logger.debug(f"Noon Minutes scraping failed (ignored): {e}")
 
+        self._publish(products)
         return products
 
     def _to_rating(self, value) -> Optional[float]:
@@ -348,12 +406,16 @@ class NoonScraper(BaseScraper):
                     break
                 if stores_searched >= 8:
                     break
+                if self.out_of_time(reserve=10):
+                    self.logger.debug("noon Minutes: out of time, stopping store loop")
+                    break
                 try:
                     new_products = await self._search_minutes_store(
                         page, store_url, query, seen_keys
                     )
                     products.extend(new_products)
                     stores_searched += 1
+                    self._publish(products)
                 except Exception:
                     continue
 
@@ -410,6 +472,7 @@ class NoonScraper(BaseScraper):
                 f"noon Minutes: extracted {len(products)} products "
                 f"across {stores_searched} stores"
             )
+            self._publish(products)
 
         except Exception as e:
             self.logger.debug(f"noon Minutes scraping error: {e}")

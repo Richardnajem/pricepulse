@@ -81,6 +81,11 @@ class SearchResult(BaseModel):
     platforms_searched: int = 0
     platforms_succeeded: int = 0
     errors: List[str] = []
+    # True when this answer came from the short-lived search cache instead of a
+    # fresh scrape. The UI shows the age so an older price is never passed off
+    # as live.
+    cached: bool = False
+    cache_age_seconds: float = 0.0
 
 
 class BestValueItem(BaseModel):

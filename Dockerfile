@@ -6,7 +6,8 @@ FROM python:3.12-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 # System deps for Playwright Chromium
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -25,13 +26,19 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Install Playwright and its Chromium browser
 RUN python -m playwright install chromium \
-    && python -m playwright install-deps chromium
+    && python -m playwright install-deps chromium \
+    && chmod -R a+rX /ms-playwright
 
 # Copy application code
 COPY . .
 
-# Create log file and ensure writable
-RUN touch /app/pricepulse.log && chmod 666 /app/pricepulse.log
+# Create the log, then drop privileges. Chromium already runs with
+# --no-sandbox via engine.BROWSER_ARGS, so nothing here needs root at runtime.
+RUN touch /app/pricepulse.log \
+    && adduser --disabled-password --gecos "" appuser \
+    && chown -R appuser:appuser /app
+
+USER appuser
 
 # Expose port
 EXPOSE 8000
@@ -41,4 +48,4 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
     CMD curl -f http://localhost:8000/health || exit 1
 
 # Run with production settings
-CMD ["python", "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--log-level", "info", "--workers", "1"]
+CMD ["python", "-m", "uvicorn", "backend.app:app", "--host", "0.0.0.0", "--port", "8000", "--log-level", "info", "--workers", "1"]

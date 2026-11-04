@@ -23,6 +23,30 @@ dev_settings.json
 simulated_ad.json
 uploads/
 
+# Ad delivery counters + inventory state (runtime state written by backend/ads.py)
+ads_metrics.json
+ads_inventory.json
+
+# One-off scraper probe output
+_scraper_check.json
+
+# Runtime data that was committed before this rule existed. Ignoring stops new
+# copies; removing the tracked ones needs a one-off `git rm --cached` (history
+# still contains the old blobs).
+compliance.db
+donations.db
+*.db
+feedback.log
+
+# Scratch directory used by the offline test suites
+_test_scratch/
+
+# Operator's own support/payment links (pasted in the dev panel)
+support_links.json
+
+# Optional free public-tunnel helper (see "Share it publicly" in README)
+tools/cloudflared.exe
+
 # Logs
 *.log
 

@@ -8,93 +8,104 @@ from .base import BaseScraper
 from .models import GroceryProduct
 
 
+# Deliveroo HOP storefronts open directly from a URL — no address modal, no
+# location cookie. That is far more reliable than driving the homepage address
+# picker (which sometimes never offers a matching suggestion, which used to
+# return 0 products). The geohash is Dubai Marina, matching DEFAULT_COORDS-ish
+# delivery areas; the store itself is the Choithrams HOP store.
+DIRECT_STORES = (
+    "https://deliveroo.ae/menu/Dubai/jbr/choithrams-deliveroo-hopaas-marina"
+    "?geohash=thrnwtz91q3t&day=today&time=ASAP",
+)
+
+
 class DeliverooScraper(BaseScraper):
     def __init__(self):
         super().__init__("Deliveroo HOP", "https://deliveroo.ae")
+
+    async def _open_store(self, page) -> bool:
+        """Open a HOP storefront. Direct URL first, homepage discovery second."""
+        for url in DIRECT_STORES:
+            if self.out_of_time(reserve=20):
+                return False
+            if await self._safe_goto(page, url, timeout=30000):
+                await self._human_delay(2500, 4000)
+                title = ""
+                try:
+                    title = await page.title()
+                except Exception:
+                    pass
+                if title and "page not found" not in title.lower():
+                    self.logger.debug(f"Deliveroo: opened store directly ({title[:40]})")
+                    return True
+
+        # Fallback: homepage address picker + grocery links (older, flakier path).
+        self.logger.debug("Deliveroo: direct store failed, trying homepage discovery")
+        if not await self._safe_goto(page, f"{self.base_url}/en/", timeout=40000):
+            return False
+        await self._human_delay(2500, 3500)
+
+        addr = await page.query_selector('#location-search')
+        if not addr:
+            return False
+        try:
+            await addr.click(timeout=5000)
+            await self._human_delay(400, 800)
+            await addr.fill("")
+            await page.keyboard.type("Dubai Marina", delay=120)
+            await self._human_delay(3500, 4500)
+
+            items = await page.query_selector_all('ul li')
+            clicked = False
+            for item in items:
+                try:
+                    txt = await item.inner_text()
+                    if "dubai marina" in txt.lower() and "united arab emirates" in txt.lower():
+                        await item.click(timeout=3000)
+                        clicked = True
+                        break
+                except Exception:
+                    continue
+            if not clicked:
+                return False
+            await self._human_delay(3500, 5000)
+        except Exception as e:
+            self.logger.debug(f"Deliveroo address selection failed: {e}")
+            return False
+
+        grocery_links = await page.evaluate("""() => {
+            const anchors = document.querySelectorAll('a[href]');
+            return Array.from(anchors).filter(a => {
+                const href = a.getAttribute('href') || '';
+                const text = (a.innerText || '').trim().toLowerCase();
+                return (href.includes('hop') || href.includes('grocer') || text.includes('grocer') || text.includes('hop'));
+            }).map(a => ({
+                href: a.getAttribute('href') || '',
+                text: (a.innerText || '').trim().substring(0, 60),
+            })).slice(0, 10);
+        }""")
+
+        if not grocery_links:
+            self.logger.debug("Deliveroo: no grocery links found on page")
+            return False
+
+        store_url = grocery_links[0]["href"]
+        if not store_url.startswith("http"):
+            store_url = f"{self.base_url}{store_url}"
+        self.logger.debug(f"Deliveroo: discovered store: {store_url[:80]}")
+        if not await self._safe_goto(page, store_url, timeout=40000):
+            return False
+        await self._human_delay(3500, 5000)
+        return True
 
     async def scrape(self, context: BrowserContext, query: str) -> List[GroceryProduct]:
         page = await context.new_page()
         products = []
 
         try:
-            # Step 1: Set delivery address first
-            if not await self._safe_goto(page, f"{self.base_url}/en/", timeout=40000):
+            # Step 1-3: open a HOP storefront (direct URL, discovery as fallback)
+            if not await self._open_store(page):
                 return products
-            await self._human_delay(3000, 4000)
-
-            # Accept cookies if present
-            try:
-                accept_btn = await page.query_selector('button[id*="accept"], button[class*="accept"]')
-                if accept_btn and await accept_btn.is_visible():
-                    await accept_btn.click(timeout=3000)
-                    await self._human_delay(1000, 2000)
-            except Exception:
-                pass
-
-            # Set address via the location input
-            addr = await page.query_selector('#location-search')
-            if not addr:
-                self.logger.debug("Deliveroo: address input not found")
-                return products
-
-            try:
-                await addr.click(timeout=5000)
-                await self._human_delay(500, 1000)
-                await addr.fill("")
-                await self._human_delay(300, 500)
-                await page.keyboard.type("Dubai Marina", delay=120)
-                await self._human_delay(4000, 5000)
-
-                # Click the address suggestion
-                items = await page.query_selector_all('ul li')
-                clicked = False
-                for item in items:
-                    try:
-                        txt = await item.inner_text()
-                        if "dubai marina" in txt.lower() and "united arab emirates" in txt.lower():
-                            await item.click(timeout=3000)
-                            clicked = True
-                            break
-                    except Exception:
-                        continue
-
-                if not clicked:
-                    self.logger.debug("Deliveroo: could not select address suggestion")
-                    return products
-
-                await self._human_delay(4000, 6000)
-            except Exception as e:
-                self.logger.debug(f"Deliveroo address selection failed: {e}")
-                return products
-
-            # Step 2: Find grocery store links on the page
-            grocery_links = await page.evaluate("""() => {
-                const anchors = document.querySelectorAll('a[href]');
-                return Array.from(anchors).filter(a => {
-                    const href = a.getAttribute('href') || '';
-                    const text = (a.innerText || '').trim().toLowerCase();
-                    return (href.includes('hop') || href.includes('grocer') || text.includes('grocer') || text.includes('hop'));
-                }).map(a => ({
-                    href: a.getAttribute('href') || '',
-                    text: (a.innerText || '').trim().substring(0, 60),
-                })).slice(0, 10);
-            }""")
-
-            if not grocery_links:
-                self.logger.debug("Deliveroo: no grocery links found on page")
-                return products
-
-            self.logger.debug(f"Deliveroo: found {len(grocery_links)} grocery links")
-
-            # Step 3: Navigate to the first grocery store (HOP)
-            store_url = grocery_links[0]["href"]
-            if not store_url.startswith("http"):
-                store_url = f"{self.base_url}{store_url}"
-
-            self.logger.debug(f"Deliveroo: navigating to store: {store_url[:80]}")
-            if not await self._safe_goto(page, store_url, timeout=40000):
-                return products
-            await self._human_delay(4000, 6000)
 
             # Step 4: Try to search within the store if there's a search box
             search_box = await page.query_selector('input[type="search"], input[placeholder*="search" i]')
@@ -193,10 +204,14 @@ class DeliverooScraper(BaseScraper):
                 )
 
             self.logger.info(f"Extracted {len(products)} products from Deliveroo HOP")
+            self._publish(products)
 
         except Exception as e:
             self.logger.error(f"Error scraping Deliveroo HOP: {e}")
         finally:
-            await page.close()
+            try:
+                await page.close()
+            except Exception:
+                pass
 
         return products

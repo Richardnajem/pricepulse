@@ -40,12 +40,27 @@ class GrandioseScraper(BaseScraper):
             if not await self._safe_goto(page, f"{self.base_url}/", timeout=40000):
                 return products
 
-            await self._human_delay(3000, 5000)
+            await self._human_delay(1500, 2500)
+
+            # The homepage opens a full-screen promo modal ("Eat well, live
+            # well, stay happy.") whose wrapper intercepts pointer events, so
+            # every search-box click used to burn its 5s timeout and then fall
+            # back to the URL anyway. Removing the overlay costs nothing.
+            try:
+                await page.evaluate(
+                    """() => {
+                        document.querySelectorAll(
+                            '.modals-wrapper, [class*="modal" i], [class*="overlay" i]'
+                        ).forEach(el => { if (el && el.style) el.style.display = 'none'; });
+                    }"""
+                )
+            except Exception:
+                pass
 
             box = await page.query_selector('#search')
             if box:
                 try:
-                    await box.click(timeout=5000)
+                    await box.click(timeout=2000)
                     await box.fill(query)
                     await self._human_delay(400, 800)
                     await box.press("Enter")
