@@ -375,7 +375,7 @@ table(
         ["TDRA no-objection certificate for digital activity", "Free", "Week 1–2"],
         ["Domain (.ae or .com) + Cloudflare account", "AED 40–200/yr", "Week 1"],
         ["Business bank account (needed to receive ad money)", "AED 0–1,700/yr depending on bank and balance", "Week 2–4"],
-        ["Replace privacy@example.com and the entity name in the policy pages", "AED 0 (env vars)", "Week 1"],
+        ["Set LEGAL_ENTITY and LEGAL_CONTACT_EMAIL — until then the app warns at startup, flags it in /api/legal/overview and banners every policy page", "AED 0 (env vars)", "Week 1"],
         ["VAT registration — only when taxable supplies pass AED 375,000 in 12 months", "Free to register; 5% on supplies after", "Trigger-based"],
         ["Corporate tax registration — natural person only above AED 1m turnover; a licensed company registers regardless", "Free; 0% to AED 375,000 profit, 9% above", "On formation + 3 months"],
         ["Accounting / bookkeeping (a spreadsheet is acceptable at this size, records are not optional)", "AED 0–300/mo", "From month 1"],
@@ -398,7 +398,7 @@ table(
         ["Specific, provable consent; no pre-ticked boxes", "Built — cookie banner + append-only consent log with policy version (backend/legal.py)"],
         ["Privacy notice that matches real behaviour", "Built and generated from config — must be filled with your real entity and email"],
         ["Data minimisation (no card data, no cross-site tracking)", "Built — contextual targeting only; card data never reaches the server"],
-        ["Access / correction / erasure channel", "Needs a real, monitored contact address (today it defaults to privacy@example.com)"],
+        ["Access / correction / erasure channel", "Needs a real, monitored contact address — unconfigured, the app publishes privacy@pricepulse.invalid and says so"],
         ["Record of processing activities", "Not built — a one-page markdown table is enough at this size; add it"],
         ["Breach notification route", "Not built — write a one-paragraph procedure naming who is told and within what time"],
     ],
@@ -637,9 +637,9 @@ table(
         ["1", "Call DET about the activity code; apply for the licence; buy the domain; ask NMA in "
               "writing about paid advertising on the site; ask TDRA for the no-objection certificate.",
          "Licence application submitted; two written questions sent."],
-        ["1–2", "Set the real identity: LEGAL_ENTITY, LEGAL_CONTACT_EMAIL, PRODUCT_NAME; write the "
-                "one-line comparison disclaimer and the Arabic summary; turn donations off for good.",
-         "No page anywhere says privacy@example.com."],
+        ["1–2", "Set the real identity: LEGAL_ENTITY, LEGAL_CONTACT_EMAIL (or PUBLIC_SITE_URL), PRODUCT_NAME; "
+                "write the one-line comparison disclaimer and the Arabic summary; turn donations off for good.",
+         "Startup log no longer warns about legal identity; /api/version reports legal_identity_configured=true."],
         ["2–3", "Production hardening: schedule scraping into SQLite, serve from history, concurrency "
                 "cap and queue, Cloudflare in front, nightly DB backup, uptime pinger, ADS_ADMIN_TOKEN set.",
          "A 10-request burst from one IP is blocked; the box survives two scrapes at once."],
@@ -741,7 +741,7 @@ table(
     doc,
     ["Item", "Why", "Where"],
     [
-        ["Set LEGAL_ENTITY, LEGAL_CONTACT_EMAIL, PRODUCT_NAME", "The policy pages currently render a placeholder contact", "Environment variables read by backend/legal.py"],
+        ["Set LEGAL_ENTITY, LEGAL_CONTACT_EMAIL (or PUBLIC_SITE_URL), PRODUCT_NAME", "Until set, the startup log warns, /api/version says configured=false and each policy page shows a placeholder banner", "Environment variables read by backend/legal.py"],
         ["Set ADS_ADMIN_TOKEN", "Otherwise anyone can edit the ad book on the public site", "backend/ads.py, deployed env"],
         ["Donations off", "DonationSettings.enabled=false; no permit, no money", "backend/donations.py"],
         ["Visible freshness stamp + source link per row", "Consumer-protection defensibility and user trust", "frontend/index.html"],
@@ -824,6 +824,7 @@ table(
     [
         ["LEGAL_ENTITY", "Your licensed trade name", "Policy pages name the real controller"],
         ["LEGAL_CONTACT_EMAIL", "A monitored mailbox", "PDPL rights channel and takedown address"],
+        ["PUBLIC_SITE_URL", "https://your-domain", "Lets the contact default to privacy@your-domain instead of the .invalid placeholder"],
         ["PRODUCT_NAME", "PricePulse", "Already the default"],
         ["ADS_ADMIN_TOKEN", "A long random string", "Locks the ad inventory API"],
         ["ADS_INVENTORY_PATH / ADS_METRICS_PATH", "A persistent path, not the repo", "Keeps the ad book across deploys"],
