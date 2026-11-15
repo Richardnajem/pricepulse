@@ -1,7 +1,7 @@
 {
   "impressions": [
     {
-      "ts": "2026-10-29T20:07:24+00:00",
+      "ts": "2026-11-15T17:45:23+00:00",
       "creative_id": "paid-capped",
       "slot_id": "footer-leaderboard",
       "visitor": "visitor-abc",
@@ -10,7 +10,7 @@
       "device": "desktop"
     },
     {
-      "ts": "2026-10-29T20:07:24+00:00",
+      "ts": "2026-11-15T17:45:23+00:00",
       "creative_id": "house-free-delivery",
       "slot_id": "footer-leaderboard",
       "visitor": "visitor-abc",
@@ -19,7 +19,7 @@
       "device": "desktop"
     },
     {
-      "ts": "2026-10-29T20:07:24+00:00",
+      "ts": "2026-11-15T17:45:23+00:00",
       "creative_id": "paid-capped",
       "slot_id": "footer-leaderboard",
       "visitor": "someone-else",
@@ -28,7 +28,7 @@
       "device": "desktop"
     },
     {
-      "ts": "2026-10-29T20:07:24+00:00",
+      "ts": "2026-11-15T17:45:23+00:00",
       "creative_id": "paid-total",
       "slot_id": "results-inline-wide",
       "visitor": "v2",
@@ -44,9 +44,9 @@
     "paid-total": 1
   },
   "daily": {
-    "2026-10-29|paid-capped|visitor-abc": 1,
-    "2026-10-29|house-free-delivery|visitor-abc": 1,
-    "2026-10-29|paid-capped|someone-else": 1,
-    "2026-10-29|paid-total|v2": 1
+    "2026-11-15|paid-capped|visitor-abc": 1,
+    "2026-11-15|house-free-delivery|visitor-abc": 1,
+    "2026-11-15|paid-capped|someone-else": 1,
+    "2026-11-15|paid-total|v2": 1
   }
 }

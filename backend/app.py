@@ -81,6 +81,31 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.on_event("startup")
+async def _report_legal_identity() -> None:
+    """Say out loud when the legal identity is still a placeholder.
+
+    The policy pages name the operator and its contact route. A silent default
+    would mean a public privacy notice claiming an entity and an inbox that do
+    not exist, so the gap is logged here as well as reported by
+    /api/legal/overview and shown on every policy page.
+    """
+    warning = legal_service.identity_warning()
+    if warning:
+        logger.warning(warning)
+        if not ALLOWED_ORIGINS == ["*"]:
+            logger.warning(
+                "This deployment is serving a public origin (%s) with placeholder legal "
+                "details. Fix this before taking traffic or money.",
+                ", ".join(ALLOWED_ORIGINS),
+            )
+    else:
+        logger.info(
+            "Legal identity configured: %s — contact %s",
+            legal_service.LEGAL_ENTITY, legal_service.CONTACT_EMAIL,
+        )
+
 # ── Serve Frontend Static Files locally ────────────────────────────
 _frontend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "frontend"))
 if os.path.isdir(_frontend_dir):
@@ -292,6 +317,8 @@ async def get_version():
         "app": APP_NAME,
         "version": APP_VERSION,
         "scrapers": len(GroceryScraperEngine.get_available_platforms()),
+        "legal_identity_configured": not legal_service.IDENTITY_PROBLEMS,
+        "legal_identity_missing": sorted(legal_service.IDENTITY_PROBLEMS),
     }
 
 

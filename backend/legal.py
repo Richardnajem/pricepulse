@@ -45,9 +45,99 @@ DB_PATH = Path(os.getenv("LEGAL_DB", _ROOT / "compliance.db"))
 
 POLICY_VERSION = "2026-01"
 PRODUCT_NAME = os.getenv("PRODUCT_NAME", "PricePulse")
-CONTACT_EMAIL = os.getenv("LEGAL_CONTACT_EMAIL", "privacy@example.com")
-LEGAL_ENTITY = os.getenv("LEGAL_ENTITY", PRODUCT_NAME)
 COUNTRY = os.getenv("LEGAL_COUNTRY", "the United Arab Emirates")
+
+# ── Deployment identity ────────────────────────────────────────────────────
+# A policy page must name who is accountable and where to write. Both are
+# deployment facts, and inventing them puts a false statement in a legal
+# document: a made-up company name misrepresents the controller, and an address
+# nobody reads is a broken PDPL rights channel. So every default here is either
+# genuinely derived from the site's own domain or deliberately unusable
+# (``.invalid`` never resolves — RFC 2606), and the deployment says so loudly at
+# startup and in GET /api/legal/overview instead of shipping a plausible lie.
+_PUBLIC_SITE_URL = os.getenv("PUBLIC_SITE_URL", "").strip()
+_UNSET_ENTITY = f"{PRODUCT_NAME} (operator not configured)"
+_UNSET_CONTACT = "privacy@pricepulse.invalid"
+
+
+def _derived_contact() -> str:
+    """``privacy@<host>`` from PUBLIC_SITE_URL, when that yields a real host."""
+    if not _PUBLIC_SITE_URL:
+        return ""
+    host = _PUBLIC_SITE_URL.split("//", 1)[-1].split("/", 1)[0].split(":", 1)[0].strip().lower()
+    if not host or "." not in host or host.startswith(("localhost", "127.", "0.0.0.0")):
+        return ""
+    return f"privacy@{host}"
+
+
+def _identity() -> tuple[str, str, dict[str, str]]:
+    """(entity, contact email, problems keyed by the variable that fixes them)."""
+    problems: dict[str, str] = {}
+
+    entity = os.getenv("LEGAL_ENTITY", "").strip()
+    if not entity:
+        entity = _UNSET_ENTITY
+        problems["LEGAL_ENTITY"] = "the licensed trade name that operates this site"
+
+    contact = os.getenv("LEGAL_CONTACT_EMAIL", "").strip()
+    if not contact:
+        contact = _derived_contact()
+        if not contact:
+            contact = _UNSET_CONTACT
+            problems["LEGAL_CONTACT_EMAIL"] = (
+                "a monitored mailbox for privacy requests and takedowns"
+            )
+
+    return entity, contact, problems
+
+
+LEGAL_ENTITY, CONTACT_EMAIL, IDENTITY_PROBLEMS = _identity()
+
+
+def identity_status() -> dict:
+    """The identity this deployment actually publishes, and what is missing."""
+    return {
+        "entity": LEGAL_ENTITY,
+        "contact": CONTACT_EMAIL,
+        "configured": not IDENTITY_PROBLEMS,
+        "missing": sorted(IDENTITY_PROBLEMS),
+        "derived_from": _PUBLIC_SITE_URL or None,
+        "problems": dict(IDENTITY_PROBLEMS),
+    }
+
+
+def identity_warning() -> str:
+    """Startup banner. Empty string once the identity is configured."""
+    if not IDENTITY_PROBLEMS:
+        return ""
+    lines = [
+        "LEGAL IDENTITY NOT CONFIGURED — this deployment is not ready to be public.",
+        "The policy pages are currently served with these values:",
+        f"    entity  : {LEGAL_ENTITY}",
+        f"    contact : {CONTACT_EMAIL}",
+        "Set these environment variables and restart:",
+    ]
+    for variable, what in IDENTITY_PROBLEMS.items():
+        lines.append(f"    {variable}={what}")
+    lines += [
+        "Why it blocks launch: a privacy notice must name its controller (PDPL, Federal",
+        "Decree-Law 45 of 2021) and give a working route for access, correction and erasure",
+        "requests. Until both are set, /api/legal/overview reports 'legal_identity' as",
+        "outstanding and every policy page carries a banner saying the details are placeholders.",
+    ]
+    return "\n".join(lines)
+
+
+def _identity_banner() -> str:
+    """Visible on-page warning; empty once the identity is configured."""
+    if not IDENTITY_PROBLEMS:
+        return ""
+    missing = ", ".join(IDENTITY_PROBLEMS)
+    return (
+        '<section class="pp-banner"><strong>This deployment is not fully configured.</strong> '
+        f"The operator's legal name and contact address below are placeholders ({html.escape(missing)} "
+        "is not set), so they must not be relied on. The site operator has been warned at startup.</section>"
+    )
 
 _lock = threading.RLock()
 
@@ -586,7 +676,7 @@ def render(doc_id: str) -> str:
         f"behaves, and is not a substitute for review by a lawyer qualified in {COUNTRY}.</p>"
     )
 
-    body = "\n".join(parts)
+    body = _identity_banner() + "\n".join(parts)
     return f"""<!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -608,6 +698,8 @@ def render(doc_id: str) -> str:
  .pp-note {{ margin-top:2.5rem; padding-top:1rem; border-top:1px solid #1e293b;
    font-size:.78rem; color:#64748b; }}
  nav {{ display:flex; gap:.75rem; flex-wrap:wrap; margin:1rem 0 2rem; font-size:.82rem; }}
+ .pp-banner {{ margin:1rem 0 1.5rem; padding:.85rem 1rem; border-radius:8px;
+   border:1px solid #b45309; background:#2b1c07; color:#fcd9a8; font-size:.88rem; }}
 </style></head>
 <body><main>
 <h1>{html.escape(title)}</h1>
@@ -688,6 +780,18 @@ def overview() -> dict:
                       f"tax-deductible: {'yes' if don.get('tax_deductible') else 'no'}.",
         },
         {
+            "id": "legal_identity",
+            "name": "Controller identity and contact route configured",
+            "ok": not IDENTITY_PROBLEMS,
+            "detail": (
+                f"Policies name {LEGAL_ENTITY} and contact {CONTACT_EMAIL}."
+                if not IDENTITY_PROBLEMS else
+                "NOT SET: " + ", ".join(IDENTITY_PROBLEMS) + ". The policy pages are serving "
+                "placeholders, so the controller is unnamed and the rights channel does not work. "
+                "Set LEGAL_ENTITY and LEGAL_CONTACT_EMAIL (or PUBLIC_SITE_URL) and restart."
+            ),
+        },
+        {
             "id": "ad_inventory_house_only",
             "name": "Ad inventory is house-only until a real campaign is added",
             "ok": adc["house_only"],
@@ -710,6 +814,7 @@ def overview() -> dict:
         "jurisdiction": COUNTRY,
         "policy_version": POLICY_VERSION,
         "contact": CONTACT_EMAIL,
+        "identity": identity_status(),
         "checks": checks,
         "outstanding": [c["id"] for c in outstanding],
         "ready": not outstanding,
@@ -726,6 +831,6 @@ init_db()
 __all__ = [
     "CONTACT_EMAIL", "COOKIE_REGISTRY", "ConsentChoice", "DOCS", "LEGAL_ENTITY",
     "LegalError", "POLICY_VERSION", "PRODUCT_NAME", "categories", "consent_for",
-    "consent_stats", "cookie_registry", "init_db", "overview", "record_consent",
-    "render",
+    "consent_stats", "cookie_registry", "identity_status", "identity_warning", "init_db",
+    "overview", "record_consent", "render",
 ]

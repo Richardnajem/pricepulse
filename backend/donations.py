@@ -84,6 +84,16 @@ def fmt_aed(fils: int) -> str:
 
 
 # ── Configuration ──────────────────────────────────────────────────────────
+def _default_privacy_contact() -> str:
+    """The deployment's real contact route, so donation terms never ship a placeholder.
+
+    Imported lazily: legal.py reads this module only when rendering, and this keeps
+    the two importable in either order.
+    """
+    from backend import legal
+    return legal.CONTACT_EMAIL
+
+
 class DonationSettings(BaseModel):
     """Operator-controlled donation configuration.
 
@@ -99,7 +109,7 @@ class DonationSettings(BaseModel):
     tax_deductible: bool = False
     purpose: str = "Supporting the free grocery price comparison service"
     refund_window_days: int = Field(default=14, ge=0, le=180)
-    privacy_contact: str = "privacy@example.com"
+    privacy_contact: str = Field(default_factory=_default_privacy_contact)
     provider: Literal["none", "stripe", "hosted_link"] = "none"
     hosted_link_template: str = ""
     stripe_secret_key: str = ""
