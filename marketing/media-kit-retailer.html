@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PricePulse — Sponsored placements (retailer one-pager)</title>
+<style>
+  :root{
+    --ink:#15211c; --muted:#5b6b63; --line:#dfe6e1; --green:#0f5f46; --green-soft:#eef6f1;
+    --amber:#8a5300; --amber-soft:#fff6e6;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:18mm 16mm; background:#fff; color:var(--ink);
+    font:10.6px/1.5 "Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;
+    max-width:210mm; margin-inline:auto;
+  }
+  h1{font-size:20px; margin:0 0 2px; letter-spacing:-.2px; color:var(--green)}
+  h2{font-size:11px; margin:14px 0 5px; text-transform:uppercase; letter-spacing:.7px; color:var(--muted)}
+  p{margin:0 0 6px}
+  .sub{color:var(--muted); font-size:11px; margin:0 0 10px}
+  .rule{height:2px; background:var(--green); border-radius:2px; margin:8px 0 12px}
+  .fill{background:var(--amber-soft); border:1px solid #f0d9ae; color:var(--amber);
+        padding:6px 9px; border-radius:5px; font-size:9.6px; margin:0 0 12px}
+  .cols{display:grid; grid-template-columns:1.22fr .78fr; gap:14px}
+  table{width:100%; border-collapse:collapse; font-size:9.6px}
+  th{text-align:left; font-weight:600; color:var(--muted); border-bottom:1px solid var(--line); padding:4px 5px; white-space:nowrap}
+  td{padding:4px 5px; border-bottom:1px solid var(--line); vertical-align:top}
+  td.num{text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums}
+  tr:last-child td{border-bottom:none}
+  .id{font-family:Consolas,ui-monospace,monospace; font-size:8.6px; color:var(--muted)}
+  .promise{background:var(--green-soft); border-left:3px solid var(--green); padding:8px 10px; border-radius:0 5px 5px 0}
+  .promise ul{margin:4px 0 0; padding-left:14px}
+  .promise li{margin:0 0 3px}
+  .note{font-size:8.8px; color:var(--muted)}
+  .box{border:1px solid var(--line); border-radius:6px; padding:8px 10px}
+  .price{font-weight:700; color:var(--green); white-space:nowrap}
+  footer{margin-top:12px; padding-top:8px; border-top:1px solid var(--line); font-size:8.6px; color:var(--muted); display:flex; justify-content:space-between; gap:12px}
+  .noprint{position:fixed; right:14px; bottom:14px}
+  .noprint button{font:inherit; background:var(--green); color:#fff; border:0; border-radius:6px; padding:8px 12px; cursor:pointer}
+  @page{size:A4; margin:11mm}
+  @media print{
+    body{padding:0; max-width:none}
+    .noprint{display:none}
+    .fill{background:#fff;border-color:#c9c9c9}
+  }
+</style>
+</head>
+<body>
+
+<h1>PricePulse — sponsored placements for retailers</h1>
+<p class="sub">UAE grocery price comparison · one-page media kit · November 2026</p>
+<div class="rule"></div>
+
+<div class="fill">
+  <strong>Fill these four before sending:</strong> [Your name] · [role] · [phone] · [email] ·
+  [trade licence / entity name]. Leave the delivery column as <strong>—</strong> until a campaign has
+  actually run: this service reports measured impressions, not projections.
+</div>
+
+<p><strong>What PricePulse is.</strong> Shoppers in the UAE type a basket (“milk, rice, chicken”) and see the
+same products compared across <strong>noon, Carrefour, Lulu, Spinneys, Choithrams, Union Coop</strong> and more,
+cheapest first, with the delivery area applied so the price matches their zone. Every price carries the time it
+was checked and links back to the retailer. It is a beta service: the audience is small and growing, and the
+numbers in this sheet are the ones the ad engine measures.</p>
+
+<div class="cols">
+  <div>
+    <h2>Placements and price list (AED / month)</h2>
+    <table>
+      <thead>
+        <tr><th>Placement</th><th>Creative</th><th class="num">Rate</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Header banner</strong><br><span class="id">header-banner · every page, above search</span></td>
+          <td>728×90 leaderboard</td>
+          <td class="num price">750 – 1,500</td>
+        </tr>
+        <tr>
+          <td><strong>In-results native</strong><br><span class="id">results-native · between result cards</span></td>
+          <td>336×280 large rectangle</td>
+          <td class="num price">500 – 1,000</td>
+        </tr>
+        <tr>
+          <td><strong>Inline wide</strong><br><span class="id">results-inline-wide · desktop + tablet</span></td>
+          <td>970×90 super leaderboard</td>
+          <td class="num price">750 – 1,250</td>
+        </tr>
+        <tr>
+          <td><strong>Sidebar skyscraper</strong><br><span class="id">sidebar-skyscraper · desktop only</span></td>
+          <td>300×600 half page</td>
+          <td class="num price">500 – 900</td>
+        </tr>
+        <tr>
+          <td><strong>Mobile anchor</strong><br><span class="id">mobile-anchor · sticky on phones</span></td>
+          <td>320×50 banner</td>
+          <td class="num price">400 – 750</td>
+        </tr>
+        <tr>
+          <td><strong>Footer leaderboard</strong><br><span class="id">footer-leaderboard · end of results</span></td>
+          <td>728×90 leaderboard</td>
+          <td class="num price">300 – 600</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note" style="margin-top:6px">
+      Any three placements: <strong>15% off</strong>. All six for a month (“full takeover”): <strong>AED 3,500</strong>.
+      First campaign: <strong>50% off a three-month term</strong> in exchange for a named case study.
+      Minimum term 3 months, invoiced monthly, 30 days’ notice to stop. Rates are per month, excluding VAT.
+    </p>
+
+    <h2>What you receive each month</h2>
+    <table>
+      <thead><tr><th>Measure</th><th>How it is counted</th><th class="num">Your campaign</th></tr></thead>
+      <tbody>
+        <tr><td>Impressions</td><td>Counted only after the creative is ≥50% visible for one second — not on page load</td><td class="num">—</td></tr>
+        <tr><td>Clicks</td><td>Counted on click, never inferred</td><td class="num">—</td></tr>
+        <tr><td>CTR</td><td>Clicks ÷ impressions, shown only when impressions &gt; 0</td><td class="num">—</td></tr>
+        <tr><td>Delivery by placement</td><td>Per slot, per creative</td><td class="num">—</td></tr>
+        <tr><td>Context</td><td>Search terms, delivery area, platform and device class the ad appeared against</td><td class="num">—</td></tr>
+        <tr><td>Cap status</td><td>Whether a daily or total impression cap was reached</td><td class="num">—</td></tr>
+      </tbody>
+    </table>
+    <p class="note" style="margin-top:5px">Reported from the same engine that serves the ad, monthly, as a CSV
+      plus a one-page summary. If a figure is not measured, the report says so instead of estimating it.</p>
+  </div>
+
+  <div>
+    <div class="promise">
+      <strong>The labelling promise</strong>
+      <ul>
+        <li>Every paid creative renders with a visible <strong>“Sponsored”</strong> label. The engine refuses to
+          serve a creative that has no label at all — it cannot be switched off per campaign.</li>
+        <li>Sponsored placements <strong>never reorder the price ranking</strong>. Cheapest-first stays
+          cheapest-first; a paid card is additive and marked.</li>
+        <li>Your ad is shown only to visitors who have <strong>accepted advertising cookies</strong>. Without
+          consent the engine serves house messages, never a paid ad.</li>
+        <li><strong>Contextual targeting only</strong> — search term, platform, delivery area, device. No
+          behavioural profile, no cross-site identifier, no third-party tags.</li>
+        <li>If the ad service fails, slots are <strong>hidden, not filled</strong> with something invented.</li>
+      </ul>
+    </div>
+
+    <h2>Creative specs</h2>
+    <div class="box">
+      <p style="margin:0 0 4px">Image (JPG/PNG/WebP), MP4 video, or sandboxed HTML.</p>
+      <p style="margin:0 0 4px">Send at the exact size above; the engine can resize to fit, but exact art is sharper.</p>
+      <p style="margin:0">Label and disclosure text are added by us — do not bake “Sponsored” into the artwork.</p>
+    </div>
+
+    <h2>How it runs</h2>
+    <div class="box">
+      <p style="margin:0 0 4px"><strong>1.</strong> Send artwork + landing URL (https only).</p>
+      <p style="margin:0 0 4px"><strong>2.</strong> We validate the geometry and the claim, then send a preview
+        link of the live page.</p>
+      <p style="margin:0 0 4px"><strong>3.</strong> Campaign starts on an agreed date; daily frequency caps stop
+        one visitor seeing the same creative repeatedly.</p>
+      <p style="margin:0"><strong>4.</strong> Monthly report, monthly invoice, 30 days’ notice to stop.</p>
+    </div>
+
+    <h2>Terms in one line</h2>
+    <p class="note" style="margin:0">Advertising content must comply with UAE media and consumer rules
+      (Federal Decree-Law 55/2023 and its advertising rules; Federal Law 15/2020 on Consumer Protection). We will
+      decline a creative that makes a price claim we cannot verify, and we will tell you why.</p>
+  </div>
+</div>
+
+<footer>
+  <span>PricePulse · [entity / trade licence no.] · [email] · [phone]</span>
+  <span>All delivery figures in this sheet come from the ad engine’s own counters. Unmeasured values are shown as —.</span>
+</footer>
+
+<div class="noprint"><button onclick="window.print()">Print / save as PDF</button></div>
+</body>
+</html>

@@ -1671,9 +1671,40 @@ async def legal_consent_stats():
 
 
 if __name__ == "__main__":
+    import threading
+    import time as _time
+    import urllib.request
+    import webbrowser
+
     import uvicorn
+
     # Always bind to all interfaces (0.0.0.0) so LAN devices can connect.
     # HOST env var can still override this for production/Render deployments.
     _bind_host = HOST if HOST != "127.0.0.1" else "0.0.0.0"
+    _site_url = f"http://localhost:{PORT}"
     logger.info(f"Launching {APP_NAME} v{APP_VERSION} on http://0.0.0.0:{PORT}")
+
+    # Open the site in the user's browser as soon as the server answers. This is a
+    # desktop tool, so launching it should land on the page, not on a terminal
+    # that the user has to copy a URL out of. Server/Docker runs (and the .bat
+    # launchers, which open the page themselves) set PRICEPULSE_NO_BROWSER=1.
+    _no_browser = os.getenv("PRICEPULSE_NO_BROWSER", "").strip().lower() in {"1", "true", "yes", "on"}
+
+    def _open_site_when_ready() -> None:
+        for _ in range(120):  # up to ~60 s — first start can be slow (Playwright)
+            try:
+                with urllib.request.urlopen(f"{_site_url}/health", timeout=2) as response:
+                    if response.status < 500:
+                        break
+            except Exception:
+                _time.sleep(0.5)
+        try:
+            webbrowser.open(_site_url)
+            logger.info(f"Opened {_site_url} in the default browser")
+        except Exception as exc:  # a headless box has no browser; that is fine
+            logger.warning(f"Could not open the browser: {exc}")
+
+    if not _no_browser:
+        threading.Thread(target=_open_site_when_ready, name="pricepulse-open-browser", daemon=True).start()
+
     uvicorn.run(app, host=_bind_host, port=PORT, log_level="info")

@@ -2990,6 +2990,58 @@
     }
 
     /* ============ Responsive ============ */
+
+    /* ============ Ads tool — inventory & delivery ============ */
+    .ads-tool{display:flex;flex-direction:column;gap:10px}
+    .ads-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.72rem;color:var(--text-muted)}
+    .ads-dot{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 3px rgba(239,68,68,.15);flex:none}
+    .ads-dot.on{background:var(--green);box-shadow:0 0 0 3px rgba(16,185,129,.15)}
+    .ads-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .ads-tile{border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:9px 10px;min-width:0}
+    .ads-tile .k{font-size:.58rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);display:block;margin-bottom:3px}
+    .ads-tile .v{font-size:1.02rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .ads-tile .s{font-size:.62rem;color:var(--text-muted);margin-top:2px}
+    .ads-toolbar{display:flex;flex-direction:column;gap:7px}
+    .ads-search{position:relative;display:flex;align-items:center}
+    .ads-search input{width:100%;padding:8px 28px 8px 29px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font-size:.76rem;font-family:inherit}
+    .ads-search input:focus{outline:2px solid rgba(16,185,129,.35);outline-offset:1px}
+    .ads-search .ic{position:absolute;left:9px;font-size:.78rem;opacity:.65;pointer-events:none}
+    .ads-search .clr{position:absolute;right:4px;border:0;background:transparent;color:var(--text-muted);font-size:.85rem;cursor:pointer;padding:4px 6px;line-height:1;border-radius:6px}
+    .ads-search .clr:hover{color:var(--text)}
+    .ads-chiprow{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+    .ads-chip{font:inherit;font-size:.66rem;font-weight:700;padding:4px 9px;border-radius:999px;border:1px solid var(--border-strong);background:transparent;color:var(--text-muted);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+    .ads-chip:hover{color:var(--text)}
+    .ads-chip[aria-pressed="true"]{background:rgba(16,185,129,.14);border-color:rgba(16,185,129,.5);color:var(--green)}
+    .ads-chip.sm{font-size:.62rem;padding:3px 8px}
+    .ads-sep{width:1px;height:14px;background:var(--border);margin:0 2px}
+    .ads-count{font-size:.64rem;color:var(--text-muted);font-variant-numeric:tabular-nums}
+    .ads-card{border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:10px 11px}
+    .ads-card + .ads-card{margin-top:7px}
+    .ads-card-top{display:flex;align-items:flex-start;gap:8px}
+    .ads-card-title{font-size:.78rem;font-weight:700;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+    .ads-card-title small{display:block;font-weight:500;color:var(--text-muted);font-size:.62rem;font-family:ui-monospace,Consolas,monospace;margin-top:1px}
+    .ads-tags{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto;justify-content:flex-end;max-width:55%}
+    .ads-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}
+    .ads-kv>div{min-width:0}
+    .ads-kv .k{display:block;font-size:.55rem;letter-spacing:.07em;text-transform:uppercase;color:var(--text-muted);font-weight:800}
+    .ads-kv .v{font-size:.72rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .ads-meter{height:5px;border-radius:999px;background:var(--border);overflow:hidden;margin-top:9px}
+    .ads-meter span{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--cyan));border-radius:999px;transition:width .3s ease}
+    .ads-meter.paid span{background:linear-gradient(90deg,#f59e0b,#f97316)}
+    .ads-meterline{display:flex;justify-content:space-between;gap:8px;font-size:.6rem;color:var(--text-muted);margin-top:4px;font-variant-numeric:tabular-nums}
+    .ads-actions{display:flex;gap:6px;margin-top:9px}
+    .ads-actions .dev-btn{flex:1;padding:6px 8px;font-size:.7rem;border-radius:8px}
+    .ads-actions .dev-btn.ghost{background:transparent;border:1px solid var(--border-strong);color:var(--text-muted);flex:none;width:34px}
+    .ads-actions .dev-btn.ghost:hover{color:var(--text)}
+    .ads-result{margin-top:6px;font-size:.68rem;line-height:1.45;overflow-wrap:anywhere}
+    .ads-empty{border:1px dashed var(--border-strong);border-radius:12px;padding:16px 14px;text-align:center;font-size:.72rem;color:var(--text-muted);line-height:1.5}
+    .ads-slotrow{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:.72rem}
+    .ads-slotrow + .ads-slotrow{margin-top:6px}
+    .ads-slotrow .name{min-width:0;overflow-wrap:anywhere}
+    .ads-slotrow .name b{font-weight:700}
+    .ads-slotrow .id{font-family:ui-monospace,Consolas,monospace;font-size:.6rem;color:var(--text-muted)}
+    .ads-slotrow .geo{font-family:ui-monospace,Consolas,monospace;font-size:.64rem;color:var(--text-muted);margin-left:auto;white-space:nowrap}
+    @media (max-width:380px){.ads-tiles{grid-template-columns:1fr}.ads-kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
     /* ============ Ad slots ============ */
     .ad-slot {
       display: flex;
@@ -3917,6 +3969,8 @@
       }
 
       .nav-tabs {
+        flex: 1;
+        min-width: 0;
         overflow-x: auto;
         white-space: nowrap;
         -webkit-overflow-scrolling: touch;
@@ -3934,6 +3988,14 @@
         padding: 6px 12px;
         font-size: .78rem;
         flex-shrink: 0
+      }
+
+      /* The brand block may use the whole bar before the tabs on a small phone;
+         drop the wordmark and UAE chip (the icon stays) so the tab strip keeps
+         a usable width and no tab is cut off mid-word. */
+      .logo .uae-tag,
+      .logo b {
+        display: none
       }
 
       .hero {
@@ -4826,22 +4888,56 @@
           </div>
         </div>
       </div>
-      <div class="dev-section">
+            <div class="dev-section">
         <div class="dev-section-title">📢 Ads — inventory &amp; delivery</div>
-        <div id="devAdsAdmin">
-          <span style="color:var(--text-muted);font-size:.76rem">Open this panel to load the ad book.</span>
-        </div>
-        <div style="display:flex;gap:6px;margin-top:8px">
-          <button class="dev-btn" onclick="loadAdsAdmin()" style="flex:1">🔄 Refresh</button>
-          <button class="dev-btn" onclick="window.open('/api/ads/admin','_blank')" style="flex:1;background:var(--cyan)">JSON</button>
-        </div>
-        <div style="display:flex;gap:6px;margin-top:6px">
-          <input class="dev-select" id="devAdsToken" placeholder="X-Ads-Token (only if ADS_ADMIN_TOKEN is set)"
-            style="flex:1;min-width:0" autocomplete="off">
-          <button class="dev-btn" onclick="saveAdsToken()" style="flex:none">Save</button>
+        <div class="ads-tool">
+          <div class="ads-status">
+            <span class="ads-dot" id="devAdsDot"></span>
+            <span id="devAdsStatusText">Loading the ad book…</span>
+          </div>
+          <div class="ads-toolbar">
+            <label class="ads-search" for="devAdsSearch">
+              <span class="ic">🔎</span>
+              <input id="devAdsSearch" type="search" placeholder="Search creative, slot or id…"
+                autocomplete="off" oninput="adsAdminSearch(this.value)">
+              <button class="clr" type="button" title="Clear search" aria-label="Clear search"
+                onclick="adsAdminSearch('')">✕</button>
+            </label>
+            <div class="ads-chiprow" role="group" aria-label="Filter creatives">
+              <button class="ads-chip" type="button" data-ads-kind="all" aria-pressed="true"
+                onclick="adsAdminKind('all')">All</button>
+              <button class="ads-chip" type="button" data-ads-kind="paid" aria-pressed="false"
+                onclick="adsAdminKind('paid')">Paid</button>
+              <button class="ads-chip" type="button" data-ads-kind="house" aria-pressed="false"
+                onclick="adsAdminKind('house')">House</button>
+              <span class="ads-sep"></span>
+              <button class="ads-chip sm" type="button" data-ads-sort="impressions" aria-pressed="true"
+                title="Sort by impressions" onclick="adsAdminSort('impressions')">Impressions</button>
+              <button class="ads-chip sm" type="button" data-ads-sort="clicks" aria-pressed="false"
+                title="Sort by clicks" onclick="adsAdminSort('clicks')">Clicks</button>
+              <button class="ads-chip sm" type="button" data-ads-sort="name" aria-pressed="false"
+                title="Sort A–Z" onclick="adsAdminSort('name')">A–Z</button>
+            </div>
+          </div>
+          <div id="devAdsAdmin">
+            <div class="ads-empty">Open this panel to load the ad book.</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="dev-btn" onclick="loadAdsAdmin()" style="flex:1">🔄 Refresh</button>
+            <button class="dev-btn" onclick="window.open('/api/ads/admin','_blank')"
+              style="flex:1;background:var(--cyan)">JSON</button>
+          </div>
+          <div style="display:flex;gap:6px">
+            <input class="dev-select" id="devAdsToken"
+              placeholder="X-Ads-Token (only if ADS_ADMIN_TOKEN is set)"
+              style="flex:1;min-width:0" autocomplete="off">
+            <button class="dev-btn" onclick="saveAdsToken()" style="flex:none">Save</button>
+          </div>
+          <div class="ads-count">Changes need the token when ADS_ADMIN_TOKEN is set on the server.
+            Stored per device, never sent anywhere else.</div>
         </div>
       </div>
-      <div class="dev-section">
+<div class="dev-section">
         <div class="dev-section-title">🖼️ Inject image anywhere</div>
         <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px">
           <div style="display:flex;gap:6px;align-items:center">
@@ -7006,6 +7102,84 @@
       }
     }
 
+    /* ============ Ads tool: filters, cards, delivery meters ============ */
+    // Read-only view over GET /api/ads/admin. Everything below works from the
+    // response the server already returns: no invented numbers, and a creative
+    // that is off, capped or uncounted says so rather than showing a blank.
+    const ADS_ADMIN_VIEW = { q: '', kind: 'all', sort: 'impressions' };
+
+    function adsSlug(id) {
+      return String(id || '').replace(/[^a-zA-Z0-9_-]/g, '_');
+    }
+
+    function adsNumber(n) {
+      return (n === null || n === undefined) ? '—' : Number(n).toLocaleString('en-US');
+    }
+
+    function syncAdsAdminChips() {
+      document.querySelectorAll('[data-ads-kind]').forEach(b => {
+        b.setAttribute('aria-pressed', String(b.dataset.adsKind === ADS_ADMIN_VIEW.kind));
+      });
+      document.querySelectorAll('[data-ads-sort]').forEach(b => {
+        b.setAttribute('aria-pressed', String(b.dataset.adsSort === ADS_ADMIN_VIEW.sort));
+      });
+    }
+
+    function adsAdminSearch(value) {
+      ADS_ADMIN_VIEW.q = String(value || '').trim().toLowerCase();
+      const input = $('devAdsSearch');
+      if (input && input.value !== (value || '')) input.value = value || '';
+      syncAdsAdminChips();
+      if (adsAdminState) renderAdsAdmin(adsAdminState);
+    }
+
+    function adsAdminKind(kind) {
+      ADS_ADMIN_VIEW.kind = kind;
+      syncAdsAdminChips();
+      if (adsAdminState) renderAdsAdmin(adsAdminState);
+    }
+
+    function adsAdminSort(sort) {
+      ADS_ADMIN_VIEW.sort = sort;
+      syncAdsAdminChips();
+      if (adsAdminState) renderAdsAdmin(adsAdminState);
+    }
+
+    function copyAdValue(text) {
+      const value = String(text || '');
+      if (!value) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(value)
+          .then(() => toast('Copied ' + value, 'success'))
+          .catch(() => toast('Could not copy to the clipboard', 'error'));
+      } else {
+        toast(value, 'success');
+      }
+    }
+
+    function adsCreativeById(id) {
+      const list = (adsAdminState && adsAdminState.creatives) || [];
+      return list.find(c => c.id === id) || list[id] || null;
+    }
+
+    function adsMeterFor(creative, metric, maxWindow) {
+      const total = Number(metric.impressions_total || 0);
+      const shown = Number(metric.impressions_window || 0);
+      const cap = Number(creative.total_cap || 0);
+      if (cap > 0) {
+        return {
+          pct: Math.min(100, Math.round(total / cap * 100)),
+          left: adsNumber(total) + ' / ' + adsNumber(cap) + ' cap',
+          right: Math.round(total / cap * 100) + '% of cap'
+        };
+      }
+      return {
+        pct: Math.round(shown / (maxWindow || 1) * 100),
+        left: adsNumber(shown) + ' in window',
+        right: 'no cap set'
+      };
+    }
+
     function renderAdsAdmin(data) {
       const box = $('devAdsAdmin');
       if (!box) return;
@@ -7017,61 +7191,135 @@
       const stats = {};
       (metrics.creatives || []).forEach(m => { stats[m.creative_id] = m; });
       const days = metrics.window_days ?? 7;
+      const windowLabel = days === 1 ? '24h' : days + 'd';
 
-      const creativeRows = creatives.map((c, i) => {
+      const impressions = Number(totals.impressions || 0);
+      const clicks = Number(totals.clicks || 0);
+      const ctr = impressions ? clicks / impressions : null;
+      const paidCount = creatives.filter(c => !c.is_house).length;
+      const houseCount = creatives.length - paidCount;
+      const activeSlots = slots.filter(s => s.enabled !== false).length;
+
+      // Header status: what the server says, not what we hope.
+      const dot = $('devAdsDot');
+      const statusText = $('devAdsStatusText');
+      if (dot) dot.classList.toggle('on', !!inv.enabled);
+      if (statusText) {
+        statusText.textContent = inv.enabled
+          ? 'Ads enabled · ' + (inv.network || 'network') + ' / ' + (inv.publisher_id || 'publisher')
+          : 'Ads disabled · no creative is served while this is off';
+      }
+
+      const q = ADS_ADMIN_VIEW.q;
+      let list = creatives.filter(c => {
+        if (ADS_ADMIN_VIEW.kind === 'paid' && c.is_house) return false;
+        if (ADS_ADMIN_VIEW.kind === 'house' && !c.is_house) return false;
+        if (!q) return true;
+        return [c.id, c.name, c.slot_id, c.kind, c.sponsorship_label]
+          .join(' ').toLowerCase().includes(q);
+      });
+      list = list.slice().sort((a, b) => {
+        if (ADS_ADMIN_VIEW.sort === 'name') {
+          return String(a.name || a.id).localeCompare(String(b.name || b.id));
+        }
+        const A = stats[a.id] || {}, B = stats[b.id] || {};
+        if (ADS_ADMIN_VIEW.sort === 'clicks') return (B.clicks || 0) - (A.clicks || 0);
+        return ((B.impressions_window || 0) - (A.impressions_window || 0))
+          || String(a.id).localeCompare(String(b.id));
+      });
+      const maxWindow = creatives.reduce(
+        (m, c) => Math.max(m, Number((stats[c.id] || {}).impressions_window || 0)), 0) || 1;
+
+      const cards = list.map(c => {
         const m = stats[c.id] || {};
-        return `<div class="dev-ad-item">
-          <div class="dev-ad-head">
-            <b>${esc(c.id)}</b>
-            <span class="dev-ad-tag ${c.is_house ? 'house' : 'paid'}">${c.is_house ? 'house' : 'paid'}</span>
-            <span class="dev-ad-tag">${esc(c.kind)}</span>
-            ${c.enabled ? '' : '<span class="dev-ad-tag off">off</span>'}
-            ${m.capped ? '<span class="dev-ad-tag capped">capped</span>' : ''}
-          </div>
-          <div class="dev-ad-sub">slot ${esc(c.slot_id)} · priority ${esc(String(c.priority))} · weight ${esc(String(c.weight))}${
-            c.starts_at ? ' · starts ' + esc(c.starts_at) : ''}${c.ends_at ? ' · ends ' + esc(c.ends_at) : ''}</div>
-          <div class="dev-ad-stats">
-            <span>👁 ${esc(String(m.impressions_window ?? 0))} / ${esc(String(days))}d</span>
-            <span>${esc(String(m.impressions_total ?? 0))} total</span>
-            <span>🖱 ${esc(String(m.clicks ?? 0))}</span>
-            <span>CTR ${esc(ctrLabel(m.ctr))}</span>
-          </div>
-          <div class="dev-ad-actions">
-            <button class="dev-btn" onclick="validateAdCreative(${i})">✓ Validate</button>
-            <button class="dev-btn" onclick="fitAdCreative(${i})" style="background:var(--cyan)">⤢ Fit</button>
-          </div>
-          <div class="dev-ad-result" id="devAdResult-${i}"></div>
-        </div>`;
+        const slug = adsSlug(c.id);
+        const meter = adsMeterFor(c, m, maxWindow);
+        const label = c.sponsorship_label || (c.is_house ? 'House ad' : 'Sponsored');
+        const schedule = c.starts_at
+          ? (c.ends_at ? 'until ' + c.ends_at.slice(0, 10) : 'from ' + c.starts_at.slice(0, 10))
+          : (c.ends_at ? 'ends ' + c.ends_at.slice(0, 10) : 'always on');
+        return `<article class="ads-card">
+            <div class="ads-card-top">
+              <div class="ads-card-title">${esc(c.name || c.id)}<small>${esc(c.id)}</small></div>
+              <div class="ads-tags">
+                <span class="dev-ad-tag ${c.is_house ? 'house' : 'paid'}">${c.is_house ? 'house' : 'paid'}</span>
+                <span class="dev-ad-tag">${esc(c.kind)}</span>
+                ${c.enabled === false ? '<span class="dev-ad-tag off">off</span>' : ''}
+                ${m.capped ? '<span class="dev-ad-tag capped">capped</span>' : ''}
+              </div>
+            </div>
+            <div class="ads-kv">
+              <div><span class="k">Slot</span><span class="v" title="${esc(c.slot_id)}">${esc(c.slot_id)}</span></div>
+              <div><span class="k">Priority</span><span class="v">${esc(String(c.priority))}</span></div>
+              <div><span class="k">Weight</span><span class="v">${esc(String(c.weight))}</span></div>
+              <div><span class="k">Label</span><span class="v" title="${esc(label)}">${esc(label)}</span></div>
+              <div><span class="k">Schedule</span><span class="v" title="${esc(schedule)}">${esc(schedule)}</span></div>
+              <div><span class="k">CTR</span><span class="v">${esc(ctrLabel(m.ctr))}</span></div>
+            </div>
+            <div class="ads-meter ${c.is_house ? '' : 'paid'}"><span style="width:${meter.pct}%"></span></div>
+            <div class="ads-meterline"><span>${esc(meter.left)}</span><span>${esc(meter.right)}</span></div>
+            <div class="ads-meterline"><span>👁 ${adsNumber(m.impressions_total)} total · ${adsNumber(m.impressions_window)} in ${esc(windowLabel)}</span><span>🖱 ${adsNumber(m.clicks)} clicks</span></div>
+            <div class="ads-actions">
+              <button class="dev-btn" type="button" onclick="validateAdCreative('${esc(slug)}')">✓ Validate</button>
+              <button class="dev-btn" type="button" style="background:var(--cyan)"
+                onclick="fitAdCreative('${esc(slug)}')">⤢ Fit to slot</button>
+              <button class="dev-btn ghost" type="button" title="Copy creative id"
+                aria-label="Copy creative id" onclick="copyAdValue('${esc(c.id)}')">⧉</button>
+            </div>
+            <div class="ads-result" id="devAdResult-${esc(slug)}"></div>
+          </article>`;
       }).join('');
 
-      const slotRows = slots.map(s => `<div class="dev-ad-slot">
-          <div class="dev-ad-head">
-            <b>${esc(s.id)}</b>
-            <span class="dev-ad-tag">${esc(s.placement)}</span>
-            ${s.enabled ? '' : '<span class="dev-ad-tag off">off</span>'}
-          </div>
-          <div class="dev-ad-sub">${esc(String(s.width))}×${esc(String(s.height))} · ${esc((s.breakpoints || []).join(' / '))}</div>
-          ${s.note ? `<div class="dev-ad-sub">${esc(s.note)}</div>` : ''}
+      const slotRows = slots.map(s => `<div class="ads-slotrow">
+          <span class="ads-dot ${s.enabled === false ? '' : 'on'}"></span>
+          <span class="name"><b>${esc(s.label || s.id)}</b><br><span class="id">${esc(s.id)}</span>
+            ${s.note ? '<br><span class="id">' + esc(s.note) + '</span>' : ''}</span>
+          <span class="geo">${esc(String(s.width))}×${esc(String(s.height))}</span>
         </div>`).join('');
 
+      const filteredNote = (list.length !== creatives.length)
+        ? ` · filtered from ${creatives.length}`
+        : '';
+
       box.innerHTML = `
-        <div class="dev-ad-summary">
-          ${inv.enabled ? '🟢 ads enabled' : '🔴 ads disabled'} · ${esc(inv.network || 'network')} / ${esc(inv.publisher_id || 'publisher')}
+        <div class="ads-tiles">
+          <div class="ads-tile">
+            <span class="k">Impressions · ${esc(windowLabel)}</span>
+            <span class="v">${adsNumber(impressions)}</span>
+            <div class="s">counted after 1s at ≥50% visible</div>
+          </div>
+          <div class="ads-tile">
+            <span class="k">Clicks</span>
+            <span class="v">${adsNumber(clicks)}</span>
+            <div class="s">CTR ${esc(ctrLabel(ctr))}</div>
+          </div>
+          <div class="ads-tile">
+            <span class="k">Creatives</span>
+            <span class="v">${adsNumber(creatives.length)}</span>
+            <div class="s">${adsNumber(paidCount)} paid · ${adsNumber(houseCount)} house</div>
+          </div>
+          <div class="ads-tile">
+            <span class="k">Slots live</span>
+            <span class="v">${adsNumber(activeSlots)} / ${adsNumber(slots.length)}</span>
+            <div class="s">${paidCount ? 'paid placements active' : 'house-only book'}</div>
+          </div>
         </div>
-        <div class="dev-ad-totals">
-          <span>👁 ${esc(String(totals.impressions ?? 0))} impressions in ${esc(String(days))}d</span>
-          <span>🖱 ${esc(String(totals.clicks ?? 0))} clicks</span>
-          <span>${esc(String(slots.length))} slots · ${esc(String(creatives.length))} creatives · ${esc(String(totals.house_creatives ?? 0))} house</span>
+        <div class="ads-label-row" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span class="dev-ad-label" style="margin:0">Creatives</span>
+          <span class="ads-count">${esc(String(list.length))} shown${esc(filteredNote)}</span>
         </div>
-        <div class="dev-ad-label">Creatives</div>
-        ${creativeRows || '<div class="dev-ad-sub">No creatives in the book.</div>'}
+        ${cards || `<div class="ads-empty">${q || ADS_ADMIN_VIEW.kind !== 'all'
+            ? 'No creative matches this filter.<br>Clear the search or pick “All”.'
+            : 'The ad book has no creatives yet.'}</div>`}
         <div class="dev-ad-label">Slots</div>
-        ${slotRows || '<div class="dev-ad-sub">No slots in the book.</div>'}`;
+        ${slotRows || '<div class="ads-empty">The ad book has no slots yet.</div>'}
+      `;
     }
 
-    async function validateAdCreative(index) {
-      const creative = (adsAdminState && adsAdminState.creatives) ? adsAdminState.creatives[index] : null;
-      const out = $(`devAdResult-${index}`);
+    async function validateAdCreative(id) {
+      const creative = adsCreativeById(id);
+      const slug = adsSlug(creative ? creative.id : id);
+      const out = $(`devAdResult-${slug}`);
       if (!creative || !out) return;
       out.innerHTML = '<span style="color:var(--text-muted)">Checking against its slot…</span>';
       try {
@@ -7094,9 +7342,10 @@
       }
     }
 
-    async function fitAdCreative(index) {
-      const creative = (adsAdminState && adsAdminState.creatives) ? adsAdminState.creatives[index] : null;
-      const out = $(`devAdResult-${index}`);
+    async function fitAdCreative(id) {
+      const creative = adsCreativeById(id);
+      const slug = adsSlug(creative ? creative.id : id);
+      const out = $(`devAdResult-${slug}`);
       if (!creative || !out) return;
       out.innerHTML = '<span style="color:var(--text-muted)">Resizing to the slot…</span>';
       try {
@@ -7114,6 +7363,8 @@
         out.innerHTML = `<span style="color:var(--red)">${esc(err.message || err)}</span>`;
       }
     }
+
+    syncAdsAdminChips();
 
     async function submitDevFeedback() {
       const msg = $('devFeedbackMsg').value.trim();
@@ -8262,6 +8513,35 @@
 
     window.PPAds = PPAds;
     PPAds.refresh('init');
+  </script>
+  <script>
+    /* ------------------------------------------------------------------
+       Always open at the top.
+
+       The ad slots above and below the fold are injected after first paint,
+       which can leave the page part-way down the document before the hero
+       and the search box have been seen. Unless the URL asks for a section
+       (a #fragment), the page belongs at scroll 0 — including after the ad
+       slots have settled.
+       ------------------------------------------------------------------ */
+    (function pinToTop() {
+      if (location.hash) return;
+      history.scrollRestoration = 'manual';
+      const startedAt = performance.now();
+      let userTookOver = false;
+      ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(ev =>
+        window.addEventListener(ev, () => { userTookOver = true; },
+          { passive: true, once: true }));
+      const drift = () => {
+        if (userTookOver || performance.now() - startedAt > 1500) return;
+        if (window.scrollY !== 0) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        requestAnimationFrame(drift);
+      };
+      drift();
+      window.addEventListener('load', () => {
+        if (!userTookOver) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      });
+    })();
   </script>
 </body>
 

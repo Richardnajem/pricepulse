@@ -322,7 +322,7 @@ http://localhost:8000/?dev=true
 - **🛠 Dev FAB** — Floating button in bottom-right opens the dev panel
 - **Environment info** — Python version, Playwright version, OS, port, host, origins
 - **Feedback / Complaints** — Submit bugs, scraper issues, wrong prices, feature requests, or complaints directly from the UI (saved to `feedback.log`)
-- **📢 Ads — inventory & delivery** — the live ad book (slots + creatives) with per-creative impressions, clicks, CTR and cap state, plus **Validate** (does the asset fit its slot?) and **Fit** (resize it to the slot) actions, backed by `/api/ads/admin`. If `ADS_ADMIN_TOKEN` is set, paste it in the panel once — it is stored per device and sent as `X-Ads-Token` on changes
+- **📢 Ads — inventory & delivery** — a dashboard over the live ad book: four headline tiles (impressions in the window, clicks + CTR, paid vs house creatives, slots live), then a searchable, filterable creative list (All / Paid / House, sorted by impressions, clicks or A–Z). Each creative shows its slot, priority, weight, disclosure label, schedule, CTR and a delivery meter against its cap, with **Validate** (does the asset fit its slot?), **Fit** (resize it to the slot) and copy-id actions, and the slot list carries geometry and notes. Backed by `/api/ads/admin`. If `ADS_ADMIN_TOKEN` is set, paste it in the panel once — it is stored per device and sent as `X-Ads-Token` on changes. An unfilled slot or unmatched creative is shown as such, never as a placeholder number
 - **Quick actions** — One-click links to Swagger `/docs`, `/api/platforms`, `/api/version`, `/api/dev/info`, health check
 
 ### Dev API Endpoints

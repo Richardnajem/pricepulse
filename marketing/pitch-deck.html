@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PricePulse — pitch deck</title>
+<style>
+  :root{
+    --ink:#0f1a15; --muted:#5d6d64; --line:#dfe6e1; --green:#0f5f46; --green2:#17845f;
+    --soft:#eef6f1; --amber:#8a5300; --amber-soft:#fff6e6; --bg:#ffffff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#eef1ef;color:var(--ink);
+    font:16px/1.5 "Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif}
+  .deck{position:fixed; inset:0; display:grid; place-items:center; overflow:hidden}
+  .slide{
+    width:min(100vw, calc(100vh * 16 / 9));
+    height:min(100vh, calc(100vw * 9 / 16));
+    background:var(--bg); padding:4.2% 5.2%; display:none; flex-direction:column;
+    box-shadow:0 10px 40px rgba(0,0,0,.12); overflow:hidden;
+    /* the design box is 16:9; text scales with the slide via cqw */
+    container-type:size;
+  }
+  .slide.on{display:flex}
+  h1{font-size:3.4cqw; line-height:1.08; margin:0 0 1.4cqw; letter-spacing:-.02em}
+  h2{font-size:2.1cqw; line-height:1.15; margin:0 0 1.6cqw; letter-spacing:-.01em; color:var(--green)}
+  h3{font-size:1.15cqw; margin:0 0 .5cqw; text-transform:uppercase; letter-spacing:.09em; color:var(--muted)}
+  p,li,td,th{font-size:1.35cqw; line-height:1.45}
+  p{margin:0 0 1cqw}
+  .kicker{font-size:1.1cqw; text-transform:uppercase; letter-spacing:.14em; color:var(--green2); margin:0 0 1.2cqw}
+  .sub{font-size:1.55cqw; color:var(--muted); margin:0 0 2cqw}
+  .cols{display:grid; gap:2.2cqw}
+  .c2{grid-template-columns:1fr 1fr}
+  .c3{grid-template-columns:repeat(3,1fr)}
+  .c4{grid-template-columns:repeat(4,1fr)}
+  .card{border:1px solid var(--line); border-radius:.55cqw; padding:1.3cqw 1.4cqw}
+  .card.soft{background:var(--soft); border-color:#cfe6da}
+  .card.warn{background:var(--amber-soft); border-color:#f0d9ae}
+  .big{font-size:3.2cqw; font-weight:700; color:var(--green); line-height:1; margin:0 0 .5cqw}
+  .big.amber{color:var(--amber)}
+  .cap{font-size:1.05cqw; color:var(--muted); margin:0}
+  table{width:100%; border-collapse:collapse; font-size:1.2cqw}
+  th{text-align:left; color:var(--muted); font-weight:600; border-bottom:1px solid var(--line); padding:.5cqw .6cqw}
+  td{padding:.5cqw .6cqw; border-bottom:1px solid var(--line); vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  .num{text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums}
+  ul{margin:0; padding-left:1.5cqw}
+  li{margin:0 0 .45cqw}
+  .fill{flex:1}
+  .foot{display:flex; justify-content:space-between; align-items:baseline;
+        font-size:.95cqw; color:var(--muted); border-top:1px solid var(--line); padding-top:.8cqw; margin-top:1cqw}
+  .pill{display:inline-block; font-size:.95cqw; padding:.25cqw .7cqw; border-radius:99px;
+        background:var(--soft); color:var(--green); border:1px solid #cfe6da; margin-right:.4cqw}
+  .pill.amber{background:var(--amber-soft); color:var(--amber); border-color:#f0d9ae}
+  .honest{font-size:1.05cqw; color:var(--muted)}
+  .nav{position:fixed; bottom:10px; right:14px; font:12px/1 "Segoe UI",sans-serif; color:#7c8a83;
+       display:flex; gap:8px; align-items:center}
+  .nav button{font:12px inherit; background:#fff; border:1px solid #d6ded9; border-radius:6px; padding:5px 9px; cursor:pointer}
+  @page{size:A4 landscape; margin:0}
+  @media print{
+    html,body{background:#fff}
+    .deck{position:static; display:block; overflow:visible}
+    .slide{display:flex!important; width:100%; height:100vh; box-shadow:none; page-break-after:always; break-after:page}
+    .nav{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- 1 -->
+  <section class="slide on">
+    <p class="kicker">Seed conversation · November 2026 · Dubai</p>
+    <h1>PricePulse</h1>
+    <p class="sub">UAE grocery prices, compared honestly — with a sponsorship engine that
+      pays for itself from the first customer.</p>
+    <div class="cols c3" style="margin-top:auto">
+      <div class="card soft"><p class="big">10</p><p class="cap">live storefronts compared today</p></div>
+      <div class="card soft"><p class="big">AED 130</p><p class="cap">monthly cash cost to run</p></div>
+      <div class="card soft"><p class="big">AED 50k</p><p class="cap">12-month ask</p></div>
+    </div>
+    <div class="foot"><span>[Your name] · [email] · [phone]</span><span>Working product · pre-revenue</span></div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <p class="kicker">The problem</p>
+    <h2>The same basket costs different amounts on every storefront — and nobody shows the number that matters</h2>
+    <div class="cols c3">
+      <div class="card">
+        <h3>Fragmented</h3>
+        <p>noon, Carrefour, Lulu, Spinneys, Choithrams, Union Coop, Kibsons, Amazon Fresh and
+          quick-commerce apps all sell the same SKU at different prices, changing weekly.</p>
+      </div>
+      <div class="card">
+        <h3>Prices are area-specific</h3>
+        <p>The same product is priced differently by delivery zone. A comparison without the
+          shopper's area is wrong for that shopper.</p>
+      </div>
+      <div class="card">
+        <h3>Sticker price lies</h3>
+        <p>Delivery fee, service fee, free-delivery threshold and minimum order decide the real
+          total. Two stores that look 8% apart can invert at checkout.</p>
+      </div>
+    </div>
+    <div class="fill"></div>
+    <p class="honest">We do not publish a savings percentage until we have measured it across a
+      fixed basket and disclosed the basket, the stores and the date. Any figure on a slide like
+      this is a promise to measure, not a measurement.</p>
+    <div class="foot"><span>PricePulse</span><span>2 / 15</span></div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <p class="kicker">Why now</p>
+    <h2>Online grocery is small, growing fast, and price is the battleground</h2>
+    <div class="cols c4">
+      <div class="card"><p class="big">$20bn+</p><p class="cap">UAE grocery retail sales, 2025 (+6.3%)</p></div>
+      <div class="card"><p class="big">$1.5bn</p><p class="cap">UAE online grocery, 2025 (+14%)</p></div>
+      <div class="card"><p class="big">~12%</p><p class="cap">online share of UAE grocery — highest in MENA</p></div>
+      <div class="card"><p class="big">40%</p><p class="cap">share of UAE online grocery now held by dark stores</p></div>
+    </div>
+    <ul style="margin-top:1.5cqw">
+      <li><strong>Everyone is fighting on price,</strong> and every player needs a place to say so —
+        that is a sponsorship market with a budget already allocated.</li>
+      <li><strong>The infrastructure is now free.</strong> A hosted browser, an ARM VM at AED 0 and a
+        CDN mean one person can run a national comparison service.</li>
+      <li><strong>Consumers are price-anxious and loyal to no store.</strong> Grocery inflation made
+        "which store this week" a recurring question, not a one-off.</li>
+    </ul>
+    <div class="fill"></div>
+    <p class="cap">Sources: USDA FAS GAIN, UAE Retail Foods Annual (Oct 2026); Redseer MENA online
+      grocery (2026).</p>
+    <div class="foot"><span>PricePulse</span><span>3 / 15</span></div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <p class="kicker">Product</p>
+    <h2>Type a basket. See real prices, cheapest first, for your zone — with the time they were checked.</h2>
+    <div class="cols c2">
+      <div class="card">
+        <h3>What a shopper does</h3>
+        <ul>
+          <li>Adds items ("milk 1l", "basmati 5kg", "chicken")</li>
+          <li>Picks a delivery area; prices follow the zone</li>
+          <li>Gets every store's price, cheapest first, with offers flagged</li>
+          <li>Sees a best-value pick per item, and a link to the retailer's page</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>What makes it trustworthy</h3>
+        <ul>
+          <li><strong>Freshness stamp</strong> on every result set; a stale price is labelled stale</li>
+          <li><strong>Honest coverage</strong> — a store that fails is reported as unavailable, never shown as "0 results"</li>
+          <li><strong>Real data only</strong> — no invented prices, no modelled "deals"</li>
+          <li>Works on a phone, no app install, no account</li>
+        </ul>
+      </div>
+    </div>
+    <div class="fill"></div>
+    <p class="cap">Live demo on request, and screenshots in the appendix — this deck ships with the
+      running product rather than a mock.</p>
+    <div class="foot"><span>PricePulse</span><span>4 / 15</span></div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <p class="kicker">What is already built</p>
+    <h2>This is not a concept: the monetisation machinery exists in the codebase</h2>
+    <table>
+      <thead><tr><th style="width:30%">Asset</th><th>Why it matters commercially</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Ad placement engine</strong></td>
+            <td>Six slots, targeting, rotation, per-visitor caps, impression and click counting, CTR.
+                A sponsor can be sold and reported on today — no ad network, no revenue share.</td></tr>
+        <tr><td><strong>Enforced sponsorship labels</strong></td>
+            <td>The engine refuses to serve a creative with no label. The disclosure UAE media rules
+                require is a property of the software, not a habit.</td></tr>
+        <tr><td><strong>Consent + policy layer</strong></td>
+            <td>Privacy, terms, cookie and advertising pages generated from live configuration;
+                append-only consent log with policy version. PDPL defensibility by design.</td></tr>
+        <tr><td><strong>Donation gate</strong></td>
+            <td>Refuses donations without a recorded permit — the UAE prohibition is enforced in code,
+                not remembered by a human.</td></tr>
+        <tr><td><strong>Price history (SQLite)</strong></td>
+            <td>The raw material for the highest-margin product: the weekly brand report.</td></tr>
+      </tbody>
+    </table>
+    <div class="fill"></div>
+    <p class="cap">Source of record: the repository, which the technical diligence can read.</p>
+    <div class="foot"><span>PricePulse</span><span>5 / 15</span></div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <p class="kicker">Business model</p>
+    <h2>Four revenue lines, all sellable before we have significant traffic</h2>
+    <div class="cols c2">
+      <div class="card">
+        <h3>Sold to retailers and brands</h3>
+        <table>
+          <tbody>
+            <tr><td>Sponsored store placement</td><td class="num">AED 500–1,500 / mo per slot</td></tr>
+            <tr><td>Full six-slot takeover</td><td class="num">AED 3,500 / mo</td></tr>
+            <tr><td>Weekly category price index</td><td class="num">AED 1,500 / mo</td></tr>
+            <tr><td>Full report + promo log</td><td class="num">AED 3,000–5,000 / mo</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Base case at 15,000 sessions / month</h3>
+        <table>
+          <tbody>
+            <tr><td>2 sponsored slots</td><td class="num">AED 3,000</td></tr>
+            <tr><td>1 insight report</td><td class="num">AED 1,500</td></tr>
+            <tr><td>Affiliate / referral</td><td class="num">AED 300</td></tr>
+            <tr><td><strong>Revenue</strong></td><td class="num"><strong>AED 4,800</strong></td></tr>
+            <tr><td>Cash costs</td><td class="num">AED 150</td></tr>
+            <tr><td><strong>Net before tax</strong></td><td class="num"><strong>AED 4,650</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="fill"></div>
+    <p class="cap">Two customers — one retailer, one brand — reach the base case. The plan does not
+      need a million users; it needs two signatures.</p>
+    <div class="foot"><span>PricePulse</span><span>6 / 15</span></div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <p class="kicker">Unit economics</p>
+    <h2>Break-even is one slot. Everything after that is margin.</h2>
+    <div class="cols c3">
+      <div class="card"><p class="big">AED 1,370</p><p class="cap">e-Trader licence / year — the only unavoidable cost</p></div>
+      <div class="card"><p class="big">AED 0</p><p class="cap">hosting: always-free ARM VM + CDN + SQLite</p></div>
+      <div class="card"><p class="big amber">~AED 500</p><p class="cap">one sponsored slot covers the licence, domain and backups</p></div>
+    </div>
+    <ul style="margin-top:1.5cqw">
+      <li><strong>Marginal cost of a comparison is ~0</strong> — pages are served from cached history; the
+        scraper runs on a schedule, not per visitor.</li>
+      <li><strong>Gross margin on the insight report is close to 100%</strong> — the data is a by-product
+        of running the product.</li>
+      <li><strong>VAT</strong> starts at AED 375,000 of taxable supplies; <strong>corporate tax</strong> is 0%
+        to AED 375,000 of income, 9% above, with Small Business Relief available to AED 3m revenue.</li>
+    </ul>
+    <div class="fill"></div>
+    <p class="cap">Cost figures are the plan's actual budget, not an estimate of a future team.</p>
+    <div class="foot"><span>PricePulse</span><span>7 / 15</span></div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <p class="kicker">Market</p>
+    <h2>We sell to the 10–24 storefronts fighting over a $20bn grocery market</h2>
+    <div class="cols c2">
+      <div class="card soft">
+        <h3>Who pays</h3>
+        <ul>
+          <li>Supermarkets and hypermarkets defending basket share online</li>
+          <li>Quick-commerce and dark-store operators buying intent</li>
+          <li>FMCG brands that need to know where they are undercut</li>
+          <li>Agencies buying a category story for a client</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Why they pay us and not Google</h3>
+        <ul>
+          <li>We reach a shopper <strong>at the moment of store choice</strong>, not during discovery</li>
+          <li>Our inventory is <strong>contextual</strong> — the ad can match the exact search and area</li>
+          <li>We can show them <strong>what competitors charge</strong> in the same report</li>
+          <li>Entry price is a few hundred dirhams, not a media agency minimum</li>
+        </ul>
+      </div>
+    </div>
+    <div class="fill"></div>
+    <p class="cap">No TAM arithmetic is claimed here: the addressable budget is the digital
+      marketing and insights spend of a countable list of named UAE retailers and brands.</p>
+    <div class="foot"><span>PricePulse</span><span>8 / 15</span></div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <p class="kicker">Competition</p>
+    <h2>The category is crowded — which is why the wedge has to be specific</h2>
+    <table>
+      <thead><tr><th style="width:26%">Who</th><th>What they do</th><th>Where we differ</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Dirhamly</strong></td><td>24 UAE stores, exact SKU matching, public API</td>
+            <td>Strong coverage; no sponsorship product and no published freshness discipline we can match on labelling</td></tr>
+        <tr><td><strong>bellyful</strong></td><td>Basket comparison incl. split-basket savings, launching 2026</td>
+            <td>Closest to our plan; validates the basket thesis. We add delivery-fee totals and a sponsor engine</td></tr>
+        <tr><td><strong>Akelny / myfreegrab / SOG</strong></td><td>Grocery comparison and price history, community prices</td>
+            <td>Community-submitted prices are unverifiable; we scrape and timestamp</td></tr>
+        <tr><td><strong>Pricena / Maafloos / Comparzy</strong></td><td>General product comparison, electronics-led</td>
+            <td>Not built around a grocery basket or a delivery zone</td></tr>
+        <tr><td><strong>Ministry price platform</strong></td><td>Official essential-goods price view, nine staples</td>
+            <td>Government data, monthly cadence, narrow basket — not a shopping tool</td></tr>
+      </tbody>
+    </table>
+    <div class="fill"></div>
+    <p class="honest">We are not first. Our claim is narrower and testable: <strong>honest,
+      timestamped, area-aware prices, total basket cost including fees, and a sponsorship layer that
+      cannot serve an unlabelled ad.</strong></p>
+    <div class="foot"><span>PricePulse</span><span>9 / 15</span></div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide">
+    <p class="kicker">Go to market</p>
+    <h2>Free traffic first, two signatures second</h2>
+    <div class="cols c2">
+      <div class="card">
+        <h3>Demand, at zero spend</h3>
+        <ul>
+          <li><strong>Programmatic pages</strong> from price history ("cheapest milk Dubai"), served static</li>
+          <li><strong>Weekly WhatsApp basket</strong> — a forwardable card, not an ad</li>
+          <li><strong>A monthly grocery inflation index</strong> for the business press</li>
+          <li>Answering real price questions in UAE communities, with the comparison as the answer</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Supply, in order</h3>
+        <ul>
+          <li>One retailer: free month of competitor price watch on 25 SKUs → converts a scraping risk into a contract</li>
+          <li>First slot at 50% for a three-month case study</li>
+          <li>One brand: a one-off category deep-dive at AED 2,500</li>
+          <li>Then repeat, with the report as the renewal</li>
+        </ul>
+      </div>
+    </div>
+    <div class="fill"></div>
+    <p class="cap">Target: first paid slot inside 8 weeks of public launch, one report sold by week 12.</p>
+    <div class="foot"><span>PricePulse</span><span>10 / 15</span></div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide">
+    <p class="kicker">Traction and stage — stated plainly</p>
+    <h2>Working software, real data, no users and no revenue yet</h2>
+    <div class="cols c2">
+      <div class="card soft">
+        <h3>Exists today</h3>
+        <ul>
+          <li>Scrapers for 10 live UAE storefronts, AED-only, area-aware</li>
+          <li>Streaming comparison API, web UI, CLI, price history</li>
+          <li>Ad engine with labels, caps, targeting and reporting</li>
+          <li>Legal and consent layer that refuses to overstate compliance</li>
+          <li>Offline test suites that gate the behaviour</li>
+        </ul>
+      </div>
+      <div class="card warn">
+        <h3>Does not exist yet</h3>
+        <ul>
+          <li>No licence issued; no domain live</li>
+          <li>No users beyond local testing</li>
+          <li>No signed sponsor or report customer</li>
+          <li>No measured savings claim</li>
+        </ul>
+        <p class="cap" style="margin:.6cqw 0 0">Anyone who tells you otherwise in a pitch is selling
+          you the deck, not the company.</p>
+      </div>
+    </div>
+    <div class="fill"></div>
+    <div class="foot"><span>PricePulse</span><span>11 / 15</span></div>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide">
+    <p class="kicker">Roadmap</p>
+    <h2>Ninety days from here to first revenue</h2>
+    <div class="cols c4">
+      <div class="card"><h3>Weeks 1–2</h3><p>Licence and TDRA NOC. Real entity and contact on the
+        policy pages. Arabic summary. Production host, backups, rate limits.</p></div>
+      <div class="card"><h3>Weeks 3–5</h3><p>Soft launch to 50 people. Scheduled scraping into
+        history; concurrency cap. Fix or drop the unreliable stores.</p></div>
+      <div class="card"><h3>Weeks 5–8</h3><p>Programmatic pages live. Weekly basket post. First 500
+        sessions/week. Media kit out to five retailers.</p></div>
+      <div class="card"><h3>Weeks 8–12</h3><p>First slot delivered and reported. One category
+        deep-dive sold. Publish the first index number.</p></div>
+    </div>
+    <div class="fill"></div>
+    <p class="cap">No new features in this window unless a paying customer asks for one.</p>
+    <div class="foot"><span>PricePulse</span><span>12 / 15</span></div>
+  </section>
+
+  <!-- 13 -->
+  <section class="slide">
+    <p class="kicker">The ask</p>
+    <h2>AED 50,000 for twelve months — or three retail partners and no money at all</h2>
+    <div class="cols c2">
+      <div class="card">
+        <h3>Use of funds</h3>
+        <table>
+          <tbody>
+            <tr><td>Licensing, legal review, TDRA</td><td class="num">AED 8,000</td></tr>
+            <tr><td>Hosting, backups, monitoring</td><td class="num">AED 3,000</td></tr>
+            <tr><td>Arabic localisation and design</td><td class="num">AED 6,000</td></tr>
+            <tr><td>First-campaign discount subsidy</td><td class="num">AED 10,000</td></tr>
+            <tr><td>Sales, partnership travel, events</td><td class="num">AED 6,000</td></tr>
+            <tr><td>Buffer</td><td class="num">AED 17,000</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card soft">
+        <h3>What it buys</h3>
+        <ul>
+          <li>12 months of a lawful, public, measured service</li>
+          <li>Two paying customers and the first case study</li>
+          <li>A price history nobody else can backfill</li>
+          <li>A brand that retailers recognise when the second slot is sold</li>
+        </ul>
+        <p class="cap" style="margin-top:.8cqw">No salary line: the founder's time is unpaid at this stage.
+          That is disclosed deliberately.</p>
+      </div>
+    </div>
+    <div class="fill"></div>
+    <div class="foot"><span>PricePulse</span><span>13 / 15</span></div>
+  </section>
+
+  <!-- 14 -->
+  <section class="slide">
+    <p class="kicker">The honest risks</p>
+    <h2>What could kill this, and what we do about it</h2>
+    <table>
+      <thead><tr><th style="width:34%">Risk</th><th>Mitigation</th></tr></thead>
+      <tbody>
+        <tr><td>A retailer blocks or objects to scraping</td>
+            <td>Public pages only, rate limits, attribution and links, a published takedown route, and a
+                partnership conversation that turns the objection into a contract</td></tr>
+        <tr><td>Crowded field (Dirhamly, bellyful, others)</td>
+            <td>Compete on honesty and fees-included totals, not on store count; own the sponsorship and
+                brand-report niche</td></tr>
+        <tr><td>A published price is stale or wrong</td>
+            <td>Timestamp on every result, source link, "the retailer's price governs", report-a-price</td></tr>
+        <tr><td>Advertising or permit rules turn out stricter</td>
+            <td>Written answers from the authorities before launch; the engine can run house-only ads</td></tr>
+      </tbody>
+    </table>
+    <div class="fill"></div>
+    <div class="foot"><span>PricePulse</span><span>14 / 15</span></div>
+  </section>
+
+  <!-- 15 -->
+  <section class="slide">
+    <p class="kicker">Contact</p>
+    <h1 style="margin-top:4cqw">See it run, then decide.</h1>
+    <p class="sub">A live demo, the repository walkthrough and the media kit are available in one
+      session — including the parts that are not finished.</p>
+    <div class="cols c3" style="margin-top:auto">
+      <div class="card"><h3>Founder</h3><p>[Your name]<br>[email]<br>[phone]</p></div>
+      <div class="card"><h3>Ask</h3><p>AED 50,000 for 12 months,<br>or a first retail partner</p></div>
+      <div class="card"><h3>Status</h3><p>Working product, private repo,<br>pre-revenue, pre-launch</p></div>
+    </div>
+    <div class="foot"><span>PricePulse · [entity / trade licence no.]</span><span>15 / 15</span></div>
+  </section>
+</div>
+
+<div class="nav">
+  <button id="prev">←</button><span id="count">1 / 15</span><button id="next">→</button>
+</div>
+
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  let i = 0;
+  const count = document.getElementById('count');
+  function show(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    count.textContent = (i + 1) + ' / ' + slides.length;
+    history.replaceState(null, '', '#' + (i + 1));
+  }
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.getElementById('prev').onclick = () => show(i - 1);
+  addEventListener('keydown', e => {
+    if (['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft','ArrowUp','PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+  });
+  addEventListener('hashchange', () => {
+    const n = parseInt(location.hash.slice(1), 10);
+    if (n) show(n - 1);
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(start ? start - 1 : 0);
+  window.__deck = { slides, show };
+</script>
+</body>
+</html>

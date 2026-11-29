@@ -224,12 +224,24 @@
     }
   ],
   "rotation_cursor": {
-    "header-banner": 2
+    "header-banner": 22,
+    "results-native": 20,
+    "mobile-anchor": 20,
+    "footer-leaderboard": 20
   },
   "rotation_state": {
     "header-banner": {
       "house-avocados": 0
+    },
+    "results-native": {
+      "house-price-alerts": 0
+    },
+    "mobile-anchor": {
+      "house-mobile-anchor": 0
+    },
+    "footer-leaderboard": {
+      "house-free-delivery": 0
     }
   },
-  "updated_at": "2026-10-29T20:05:23+00:00"
+  "updated_at": "2026-11-25T18:51:06+00:00"
 }

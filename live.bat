@@ -132,7 +132,7 @@ netstat -ano | findstr /r ":8000[^0-9]" | findstr /i "LISTENING" >nul 2>nul
 if not errorlevel 1 goto dev_show_url
 
 echo  [DEV] Starting server in dev mode...
-start "PricePulse DEV" cmd /k "%VPY% backend\app.py"
+start "PricePulse DEV" cmd /k "set PRICEPULSE_NO_BROWSER=1&& %VPY% backend\app.py"
 
 set "tries=0"
 :dev_wait
@@ -183,7 +183,7 @@ if %errorlevel% equ 0 (
 echo  [LIVE] Starting server - all network interfaces (0.0.0.0:8000) ...
 echo  [LIVE] Press Ctrl+C in the server window to stop it.
 echo.
-start "UAE Grocery Scanner Server" cmd /k "%VPY% backend\app.py"
+start "UAE Grocery Scanner Server" cmd /k "set PRICEPULSE_NO_BROWSER=1&& %VPY% backend\app.py"
 
 :: Poll up to ~45 seconds for the app before opening the browser
 set "tries=0"

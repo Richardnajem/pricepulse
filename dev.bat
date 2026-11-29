@@ -105,7 +105,7 @@ if %errorlevel% equ 0 (
 
 :: ---------- Start server ----------
 echo  [DEV] Starting PricePulse backend...
-start "PricePulse SERVER" cmd /k "%VPY% backend\app.py"
+start "PricePulse SERVER" cmd /k "set PRICEPULSE_NO_BROWSER=1&& %VPY% backend\app.py"
 
 :: ---------- Wait for server to be ready ----------
 set "tries=0"
