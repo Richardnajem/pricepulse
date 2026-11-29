@@ -140,6 +140,10 @@ class PlatformSkipped(Exception):
     """A platform the circuit breaker is resting after repeated failures."""
 
 
+class PlatformBlocked(Exception):
+    """A storefront served an anti-bot wall. Reported, never counted as empty."""
+
+
 def _cooldown_remaining(name: str) -> float:
     state = _platform_health.get(name)
     if not state:
@@ -329,6 +333,7 @@ class GroceryScraperEngine:
                 # hard kill) and forget any results from a previous query.
                 scraper.deadline = time.monotonic() + max(5.0, SCRAPER_TIMEOUT - 2.0)
                 scraper.partial_products = []
+                scraper.blocked_reason = None
 
                 task = asyncio.create_task(scraper.scrape(context, query))
                 # Consume exceptions so "Task exception was never retrieved"
@@ -339,6 +344,19 @@ class GroceryScraperEngine:
                 task.add_done_callback(_on_done)
                 try:
                     res = await asyncio.wait_for(task, timeout=SCRAPER_TIMEOUT)
+                    # The storefront may have served a bot wall instead of
+                    # results. That is a failure with a reason, not "no
+                    # matches": report it and let the breaker rest the site.
+                    if isinstance(res, list) and not res:
+                        blocked = getattr(scraper, "blocked_reason", None)
+                        if blocked:
+                            _note_failure(name, str(blocked))
+                            if progress_cb:
+                                try:
+                                    await progress_cb(name, "error", str(blocked))
+                                except Exception:
+                                    pass
+                            return PlatformBlocked(f"blocked — {blocked}")
                     _note_success(name)
                     if progress_cb:
                         try:
@@ -480,6 +498,16 @@ class GroceryScraperEngine:
                     )
                 else:
                     logger.warning(f"{scraper_name}: Returned 0 products")
+                    # Never let an empty platform pass as success. The search
+                    # result carries `errors`, and the UI shows them, so a
+                    # store that returns nothing says so — and says why when an
+                    # anti-bot wall is the cause.
+                    blocked = getattr(self.scrapers[i], "blocked_reason", None)
+                    errors.append(
+                        f"{scraper_name}: blocked — {blocked}"
+                        if blocked
+                        else f"{scraper_name}: returned 0 products"
+                    )
             elif isinstance(res, Exception):
                 err_msg = f"{scraper_name}: {str(res)[:200]}"
                 errors.append(err_msg)

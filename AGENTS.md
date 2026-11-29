@@ -41,6 +41,7 @@ frontend.
 | Add / fix / disable a storefront | `scrapers/<platform>.py` and register it in `scrapers/engine.py` (`ALL_SCRAPERS`) |
 | How results from platforms are combined/ranked | `scrapers/engine.py` |
 | Which ads appear where, their caps/targeting/rotation | `backend/ads.py` (`default_inventory()`, `serve`, `serve_page`) |
+| The contact card and the advertising email/pitch/template | `backend/app.py` (`/api/contact`, stored in `contact_links.json`) + `frontend/index.html` contact card and its dev-panel section |
 | How an ad is drawn on the page (slots, labels, impression tracking) | `frontend/index.html` — the `PPAds` module at the end of the script; slot elements carry `data-ad-slot` |
 | Ad creative sizing / validation | `backend/media.py` + the presets in `backend/ads.py` |
 | Price / currency parsing, shared scraping behaviour | `scrapers/base.py` |
@@ -87,6 +88,17 @@ need network + Playwright browsers; they are not part of the offline suite.
 - **Search cache and circuit breaker are labelled, not silent.** A cached
   `SearchResult` has `cached=true` and `cache_age_seconds`; a paused platform is
   reported in `errors` as skipped. Do not turn either into a silent empty result.
+- **An anti-bot wall is reported, never a silent empty.** `_safe_goto` records
+  `blocked_reason` when a storefront serves a Cloudflare / Akamai / CAPTCHA wall,
+  and the engine turns an otherwise-empty platform into an `errors` entry
+  (`"<platform>: blocked — <wall>"`). Four sites (Carrefour, Deliveroo, Kibsons,
+  Grandiose) wall some runs and pass others; that is the sites' behaviour, not a
+  selector bug, so never "fix" it by inventing products or hiding the reason.
+- **The contact/advertising address is server-side, never localStorage.** The public
+  contact card and its "Advertise on PricePulse" block render from `/api/contact`
+  (`contact_links.json`, git-ignored, edited in the dev panel with a live preview).
+  An empty field is hidden; the shipped default address is flagged in the panel and
+  in `/ads.txt` rather than silently passed off as the operator's own.
 - **Ad writes are optional-token protected.** Set `ADS_ADMIN_TOKEN` in production;
   the dev panel still edits locally when it is unset. Never commit
   `ads_metrics.json`, `ads_inventory.json` churn from testing, or `uploads/`.

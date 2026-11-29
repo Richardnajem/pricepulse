@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 # Setup system path to find parent directories (scrapers/ etc.)
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
@@ -997,6 +998,171 @@ async def save_support_links(request: Request):
     return {**links, "configured": bool(links["coffee_url"] or links["donate_url"]), "ok": True}
 
 
+# --- Contact & advertising enquiries --------------------------------
+# One server-side record renders the public contact card and its
+# "Advertise on PricePulse" block. The operator edits it in the dev panel, so
+# the address is the same on every device and in production without a rebuild.
+# Nothing is invented: an empty field is hidden rather than filled in, and the
+# shipped default address is flagged so the panel can say it is still default.
+_CONTACT_PATH = Path(os.getenv(
+    "CONTACT_PATH",
+    str(Path(__file__).resolve().parent.parent / "contact_links.json"),
+))
+_CONTACT_DEFAULT_EMAIL = (os.getenv("CONTACT_EMAIL", "").strip()
+                          or "support@pricepulse.ae")
+_CONTACT_DEFAULT_PITCH = (
+    "Reach UAE shoppers while they compare grocery prices — header, in-results, "
+    "desktop-rail and phone placements. Contextual targeting only, no "
+    "third-party tracking."
+)
+_CONTACT_TEXT_FIELDS = {
+    "ads_email": 200,
+    "support_email": 200,
+    "phone": 40,
+    "location": 120,
+    "website": 500,
+    "media_kit_url": 500,
+    "ad_subject": 140,
+}
+_EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[A-Za-z]{2,}$")
+
+
+def _default_contact() -> dict:
+    return {
+        "ads_email": _CONTACT_DEFAULT_EMAIL,
+        "support_email": _CONTACT_DEFAULT_EMAIL,
+        "phone": "",
+        "location": "United Arab Emirates",
+        "website": "",
+        "media_kit_url": "",
+        "ad_pitch": _CONTACT_DEFAULT_PITCH,
+        "ad_subject": "Advertising enquiry — PricePulse",
+        "ad_body": (
+            "Hi PricePulse team,\n\n"
+            "I would like to advertise on PricePulse.\n\n"
+            "Company:\nWebsite:\nBudget:\nPreferred placements:\n\n"
+            "Thanks,\n"
+        ),
+        "updated_at": None,
+    }
+
+
+def _load_contact() -> dict:
+    """The saved record over the shipped defaults, with derived flags."""
+    record = _default_contact()
+    saved = {}
+    if _CONTACT_PATH.exists():
+        try:
+            saved = json.loads(_CONTACT_PATH.read_text(encoding="utf-8"))
+        except Exception as exc:
+            logger.warning(f"Could not read contact settings: {exc}")
+            saved = {}
+    if isinstance(saved, dict):
+        for key in record:
+            value = saved.get(key)
+            if isinstance(value, str):
+                record[key] = value[:4000]
+        if isinstance(saved.get("updated_at"), str):
+            record["updated_at"] = saved["updated_at"]
+    record["configured"] = bool(record["ads_email"] or record["support_email"])
+    record["email_is_default"] = (
+        record["ads_email"] == _CONTACT_DEFAULT_EMAIL
+        and record["support_email"] == _CONTACT_DEFAULT_EMAIL
+    )
+    record["ads_enabled"] = bool(record["ads_email"])
+    return record
+
+
+def _clean_email(value: str, field: str) -> str:
+    """Empty is allowed (that field is hidden). Anything else must parse."""
+    value = str(value or "").strip()[:200]
+    if not value:
+        return ""
+    if not _EMAIL_RE.match(value):
+        raise HTTPException(400, f"{field} is not a valid email address (got '{value[:60]}')")
+    return value
+
+
+def _clean_phone(value: str) -> str:
+    value = re.sub(r"[\x00-\x1f]", "", str(value or "")).strip()[:40]
+    if value and len(re.sub(r"\D", "", value)) < 6:
+        raise HTTPException(400, "Phone number needs at least 6 digits")
+    return value
+
+
+def _clean_contact_url(value: str, field: str, allow_relative: bool = False) -> str:
+    value = str(value or "").strip()[:500]
+    if not value:
+        return ""
+    if allow_relative and value.startswith("/"):
+        return value
+    if not value.lower().startswith(("https://", "http://")):
+        raise HTTPException(400, f"{field} must start with https:// (got '{value[:60]}')")
+    return value
+
+
+@app.get("/api/contact")
+async def get_contact():
+    """Public: the contact card and advertising-enquiry record."""
+    return _load_contact()
+
+
+@app.post("/api/contact")
+async def save_contact(request: Request):
+    """Save the contact / advertising record from the dev panel.
+
+    Partial updates are allowed, so a single field can be corrected without
+    resending the rest. Validation runs before anything is written: a malformed
+    address is refused with what to fix rather than published to every visitor.
+    """
+    _require_ads_admin(request)
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise HTTPException(400, "Request body must be a JSON object")
+
+    record = _load_contact()
+    for key, limit in _CONTACT_TEXT_FIELDS.items():
+        if key in body:
+            record[key] = re.sub(r"[\r\n\t]+", " ", str(body.get(key) or "")).strip()[:limit]
+    if "ad_pitch" in body:
+        record["ad_pitch"] = str(body.get("ad_pitch") or "").strip()[:600]
+    if "ad_body" in body:
+        record["ad_body"] = str(body.get("ad_body") or "").strip()[:2000]
+
+    record["ads_email"] = _clean_email(record["ads_email"], "Advertising email")
+    record["support_email"] = _clean_email(record["support_email"], "Support email")
+    record["phone"] = _clean_phone(record["phone"])
+    record["website"] = _clean_contact_url(record["website"], "Website")
+    record["media_kit_url"] = _clean_contact_url(
+        record["media_kit_url"], "Media kit link", allow_relative=True)
+    record["updated_at"] = datetime.datetime.now().isoformat(timespec="seconds")
+
+    saved = {k: v for k, v in record.items()
+             if k not in ("configured", "email_is_default", "ads_enabled")}
+    try:
+        _CONTACT_PATH.write_text(
+            json.dumps(saved, indent=2, ensure_ascii=False), encoding="utf-8")
+    except OSError as exc:
+        logger.error(f"Could not save contact settings: {exc}")
+        raise HTTPException(500, f"Could not write contact settings: {exc}")
+    logger.info(
+        "Contact saved (ads_email=%s, support_email=%s)",
+        "yes" if record["ads_email"] else "no",
+        "yes" if record["support_email"] else "no",
+    )
+    return {**_load_contact(), "ok": True}
+
+
+@app.delete("/api/contact")
+async def reset_contact(request: Request):
+    """Forget the saved record and fall back to the shipped defaults."""
+    _require_ads_admin(request)
+    if _CONTACT_PATH.exists():
+        _CONTACT_PATH.unlink()
+    logger.info("Contact settings reset to defaults")
+    return {**_load_contact(), "ok": True}
+
+
 # --- Ads (persisted config so all devices see the same ad) ----------
 # Uploads root — configurable so a deployment can mount a volume for creatives.
 _ADS_DIR = Path(os.getenv("UPLOADS_DIR", str(Path(__file__).resolve().parent.parent / "uploads")))
@@ -1401,7 +1567,13 @@ async def ads_reset(_admin: None = Depends(_require_ads_admin)):
 @app.get("/ads.txt", response_class=HTMLResponse)
 async def ads_txt_file():
     """IAB ads.txt — who is authorised to sell this inventory."""
-    return HTMLResponse(content=ad_engine.ads_txt(), media_type="text/plain; charset=utf-8")
+    text = ad_engine.ads_txt()
+    contact = _load_contact()
+    email = contact["ads_email"] or contact["support_email"]
+    if email:
+        # A buyer who finds the file needs an inbox, not just a publisher id.
+        text = text.rstrip("\n") + f"\n# Advertising enquiries: {email}\n"
+    return HTMLResponse(content=text, media_type="text/plain; charset=utf-8")
 
 
 # ═══════════════════════════════════════════════════════════════════

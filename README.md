@@ -154,10 +154,36 @@ House rules the code enforces:
 | `GET /api/ads/inventory`, `POST /api/ads/slots`, `POST /api/ads/creatives` | Edit slots and creatives (assets are validated against slot geometry) |
 | `POST /api/ads/creatives/{id}/fit` | Resize an uploaded creative to its slot exactly (Pillow / FFmpeg) |
 | `GET /ads.txt` | IAB authorisation file generated from the inventory |
+| `GET /api/contact` | The public contact card + advertising-enquiry record |
+| `POST /api/contact` | Save the advertising email, pitch, email template, phone, location, website and media-kit link (dev panel; `DELETE` restores the shipped defaults) |
 
 Set `ADS_ADMIN_TOKEN` in production to require the same value in an
 `X-Ads-Token` header on every inventory-changing call (`POST`/`DELETE` under
-`/api/ads`, including the dev-panel preview). Leave it unset for local use.
+`/api/ads`, including the dev-panel preview) and on `POST`/`DELETE
+/api/contact`. Leave it unset for local use; the dev panel stores the token once
+and sends it on both.
+
+## Contact & advertising enquiries
+
+The public **Contact Us** card carries an **📢 Advertise on PricePulse** block: the
+pitch, an *Advertise with us* button that opens the advertiser's email app with a
+pre-filled subject and body, and an optional media-kit link. It is rendered from
+one server-side record (`contact_links.json`, git-ignored) served by `/api/contact`,
+so the same address appears in production and on every device.
+
+Set it without touching code:
+
+1. Run the app and open `http://localhost:8000/?dev=true`
+2. 🛠 dev panel → **📬 Contact & advertising**
+3. Fill the advertising email (and optionally support email, phone, location,
+   website, media-kit link, pitch, and the advertiser email template under
+   *Advanced*) — the card preview updates as you type
+4. **💾 Save to server** — the public card and `/ads.txt` use it immediately
+
+Empty fields are hidden rather than filled with a made-up value, and while the
+shipped `support@pricepulse.ae` default is still in place the panel says so
+(**Reset** returns to it). Validation happens server-side: a malformed address is
+refused with the reason instead of being published.
 
 ## Scraping speed
 

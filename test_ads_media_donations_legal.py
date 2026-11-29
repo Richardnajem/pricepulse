@@ -45,6 +45,7 @@ os.environ["ADS_METRICS_PATH"] = str(SCRATCH / "ads_metrics.json")
 # Creatives are resolved through UPLOADS_DIR, so point it at the scratch folder
 # too — otherwise a test upload is looked up under the real uploads directory.
 os.environ["UPLOADS_DIR"] = str(SCRATCH / "uploads")
+os.environ["CONTACT_PATH"] = str(SCRATCH / "contact_links.json")
 
 sys.path.insert(0, str(ROOT))
 
@@ -714,6 +715,33 @@ if api_ok:
     r = client.get("/ads.txt")
     check("GET /ads.txt serves the authorisation file",
           r.status_code == 200 and "pp-pub" in r.text, r.status_code)
+
+    r = client.get("/api/contact")
+    check("GET /api/contact returns the contact record",
+          r.status_code == 200 and "ads_email" in r.json() and "ad_pitch" in r.json(),
+          r.status_code)
+
+    r = client.post("/api/contact", json={
+        "ads_email": "ads@example.com",
+        "ad_pitch": "Reach shoppers at the moment they compare prices.",
+    })
+    check("POST /api/contact saves the advertising email",
+          r.status_code == 200 and r.json()["ads_email"] == "ads@example.com",
+          r.status_code if r.status_code != 200 else r.json())
+
+    r = client.post("/api/contact", json={"ads_email": "not-an-email"})
+    check("POST /api/contact refuses a malformed email", r.status_code == 400, r.status_code)
+
+    r = client.post("/api/contact", json={"phone": "call me"})
+    check("POST /api/contact refuses a phone without digits", r.status_code == 400, r.status_code)
+
+    r = client.get("/ads.txt")
+    check("ads.txt names the advertising contact", "ads@example.com" in r.text, r.text[:160])
+
+    r = client.delete("/api/contact")
+    check("DELETE /api/contact restores the shipped defaults",
+          r.status_code == 200 and r.json()["email_is_default"] is True,
+          r.status_code if r.status_code != 200 else r.json())
 
     r = client.get("/api/media/capabilities")
     check("GET /api/media/capabilities reports both engines",

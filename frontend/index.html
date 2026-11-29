@@ -2395,6 +2395,88 @@
       box-shadow: 0 8px 24px rgba(99, 102, 241, .45)
     }
 
+    .contact-card[hidden],
+    .contact-card .contact-btn[hidden],
+    .contact-ad-box[hidden] {
+      display: none !important
+    }
+
+    .contact-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      justify-content: space-between;
+      flex-wrap: wrap
+    }
+
+    .contact-badge {
+      font-size: .6rem;
+      font-weight: 800;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: var(--r-pill);
+      background: rgba(245, 158, 11, .16);
+      border: 1px solid rgba(245, 158, 11, .4);
+      color: var(--orange)
+    }
+
+    .contact-ad-box {
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      background: linear-gradient(135deg, rgba(99, 102, 241, .10), rgba(34, 211, 238, .06));
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px
+    }
+
+    .contact-ad-title {
+      font-weight: 800;
+      font-size: .92rem;
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .contact-ad-pitch {
+      font-size: .8rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin: 0
+    }
+
+    .contact-ad-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px
+    }
+
+    .contact-btn-ad {
+      background: var(--cyan);
+      color: #04141a;
+      box-shadow: 0 4px 14px rgba(34, 211, 238, .28)
+    }
+
+    .contact-btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      box-shadow: none
+    }
+
+    .contact-ad-mail {
+      font-size: .74rem;
+      color: var(--text-muted);
+      word-break: break-all
+    }
+
+    .contact-ad-mail a {
+      color: var(--brand-1);
+      font-weight: 700;
+      text-decoration: none
+    }
+
     /* ============ Coming soon (Food Delivery) ============ */
     .nav-soon {
       margin-left: 6px;
@@ -3501,6 +3583,54 @@
       font-size: .72rem;
       line-height: 1.5;
       color: var(--text-muted)
+    }
+
+    .dev-field-label {
+      display: block;
+      font-size: .68rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin: 8px 0 3px;
+      letter-spacing: .02em
+    }
+
+    .dev-field-label span {
+      font-weight: 500;
+      opacity: .75
+    }
+
+    .dev-contact-preview {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      background: var(--surface);
+      font-size: .74rem;
+      line-height: 1.55;
+      margin: 10px 0;
+      word-break: break-word
+    }
+
+    .dev-contact-preview .pc-ad {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border)
+    }
+
+    .dev-contact-preview .pc-mail {
+      color: var(--brand-1);
+      font-weight: 700;
+      word-break: break-all
+    }
+
+    .dev-contact-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap
+    }
+
+    .dev-contact-actions .dev-btn {
+      flex: 1;
+      min-width: 108px
     }
 
     .dev-info-row {
@@ -4681,20 +4811,38 @@
     </div>
   </section>
 
-  <!-- ===== Contact Us ===== -->
-    <div class="contact-card" id="contactCard">
+  <!-- ===== Contact Us + advertising enquiries (rendered from /api/contact) ===== -->
+  <section class="contact-card" id="contactCard" data-section-id="contact">
+    <div class="contact-head">
       <h3>📬 Contact Us</h3>
-      <div class="contact-info" id="contactInfo">
-        <span class="ci-item">📧 <a href="mailto:support@pricepulse.ae">support@pricepulse.ae</a></span>
-        <span class="ci-item">📱 <a href="tel:+971501234567">+971 50 123 4567</a></span>
-        <span class="ci-item">📍 UAE (Abu Dhabi)</span>
-      </div>
-      <a class="contact-btn"
-        href="mailto:support@pricepulse.ae?subject=PricePulse%20Feedback&body=Hi%20PricePulse%20team%2C%0A%0A"
-        onclick="event.preventDefault();window.location.href='mailto:support@pricepulse.ae?subject=PricePulse Feedback&body=Hi PricePulse team,%0A%0A';toast('Opening email client…','info')">
-        ✉️ Contact Us via Email
-      </a>
+      <span class="contact-badge" id="contactBadge" hidden>default address</span>
     </div>
+    <div class="contact-info" id="contactInfo">
+      <span class="ci-item">📧 <a href="mailto:support@pricepulse.ae">support@pricepulse.ae</a></span>
+      <span class="ci-item">📍 United Arab Emirates</span>
+    </div>
+    <a class="contact-btn" id="contactEmailBtn" href="mailto:support@pricepulse.ae?subject=PricePulse%20enquiry"
+      onclick="event.preventDefault();window.location.href=this.href;toast('Opening email client…','info')">
+      ✉️ Email us
+    </a>
+
+    <div class="contact-ad-box" id="contactAdBox">
+      <div class="contact-ad-title">📢 Advertise on PricePulse</div>
+      <p class="contact-ad-pitch" id="contactAdPitch">Reach UAE shoppers while they compare grocery prices — header,
+        in-results, desktop-rail and phone placements. Contextual targeting only, no third-party tracking.</p>
+      <div class="contact-ad-actions">
+        <a class="contact-btn contact-btn-ad" id="contactAdBtn"
+          href="mailto:support@pricepulse.ae?subject=Advertising%20enquiry%20%E2%80%94%20PricePulse"
+          onclick="event.preventDefault();window.location.href=this.href;toast('Opening your email app…','info')">
+          ✉️ Advertise with us
+        </a>
+        <a class="contact-btn contact-btn-ghost" id="contactMediaKitBtn" href="#" target="_blank" rel="noopener"
+          hidden>📄 Media kit</a>
+      </div>
+      <span class="contact-ad-mail" id="contactAdMail">Or email <a
+          href="mailto:support@pricepulse.ae">support@pricepulse.ae</a></span>
+    </div>
+  </section>
 
     <!-- ===== Support / Donate ===== -->
     <div class="donate-card" id="donateCard">
@@ -5012,8 +5160,8 @@
         <div class="dev-section-title">📝 Edit page content</div>
         <button class="dev-btn" onclick="openEditOverlay('legal')" style="width:100%;margin-bottom:6px">⚖️ Edit Legal
           Text</button>
-        <button class="dev-btn" onclick="openEditOverlay('contact')" style="width:100%;margin-bottom:6px">📬 Edit
-          Contact Info</button>
+        <button class="dev-btn" onclick="openContactSection()" style="width:100%;margin-bottom:6px">📬 Edit
+          Contact &amp; ad email</button>
         <button class="dev-btn" onclick="openEditOverlay('feedback')" style="width:100%;margin-bottom:6px">💬 Edit
           Feedback Prompt</button>
         <button class="dev-btn" onclick="openEditOverlay('cookie')" style="width:100%">🍪 Edit Cookie Banner</button>
@@ -5040,6 +5188,58 @@
           maxlength="60" autocomplete="off">
         <button class="dev-btn" onclick="saveSupportLinks()" style="width:100%">💾 Save Support Links</button>
         <div class="dev-support-status" id="devSupportStatus">Loading…</div>
+      </div>
+      <div class="dev-section">
+        <div class="dev-section-title">📬 Contact &amp; advertising</div>
+        <p class="dev-help" style="margin-bottom:8px">The contact card every visitor sees, including the
+          <b>Advertise on PricePulse</b> block. Saved on the <b>server</b> (contact_links.json), so it is the same on
+          every device and in production — no rebuild needed. Empty fields are hidden, never filled in.</p>
+        <label class="dev-field-label" for="devAdsEmail">Advertising email <span>— the “Advertise with
+            us” button</span></label>
+        <input class="dev-input" id="devAdsEmail" type="email" placeholder="ads@yourdomain.com" autocomplete="off"
+          spellcheck="false" oninput="updateContactPreview()">
+        <label class="dev-field-label" for="devSupportEmail">General support email <span>— contact
+            card</span></label>
+        <input class="dev-input" id="devSupportEmail" type="email" placeholder="hello@yourdomain.com"
+          autocomplete="off" spellcheck="false" oninput="updateContactPreview()">
+        <div style="display:flex;gap:6px">
+          <div style="flex:1">
+            <label class="dev-field-label" for="devContactPhone">Phone</label>
+            <input class="dev-input" id="devContactPhone" type="tel" placeholder="+971 50 000 0000"
+              autocomplete="off" oninput="updateContactPreview()">
+          </div>
+          <div style="flex:1">
+            <label class="dev-field-label" for="devContactLocation">Location</label>
+            <input class="dev-input" id="devContactLocation" type="text" placeholder="Abu Dhabi, UAE"
+              autocomplete="off" oninput="updateContactPreview()">
+          </div>
+        </div>
+        <label class="dev-field-label" for="devContactWebsite">Website <span>— optional</span></label>
+        <input class="dev-input" id="devContactWebsite" type="url" placeholder="https://yourdomain.com"
+          autocomplete="off" spellcheck="false" oninput="updateContactPreview()">
+        <label class="dev-field-label" for="devMediaKitUrl">Media kit link <span>— optional button</span></label>
+        <input class="dev-input" id="devMediaKitUrl" type="text" placeholder="https://… or /media-kit.html"
+          autocomplete="off" spellcheck="false" oninput="updateContactPreview()">
+        <label class="dev-field-label" for="devAdPitch">Advertising pitch <span>— one short paragraph</span></label>
+        <textarea class="dev-input" id="devAdPitch" rows="3" maxlength="600"
+          placeholder="Who sees the ads, where they appear, what you do not do…" oninput="updateContactPreview()"></textarea>
+        <div class="dev-contact-preview" id="devContactPreview">Loading…</div>
+        <div class="dev-contact-actions">
+          <button class="dev-btn" type="button" onclick="saveContactSettings()">💾 Save to server</button>
+          <button class="dev-btn" type="button" onclick="loadContactEditor()">↩️ Reload</button>
+          <button class="dev-btn" type="button" onclick="testAdMailto()">✉️ Test email</button>
+          <button class="dev-btn" type="button" onclick="copyAdEmail()">📋 Copy address</button>
+          <button class="dev-btn dev-danger" type="button" onclick="resetContactSettings()">♻️ Reset</button>
+        </div>
+        <div class="dev-support-status" id="devContactStatus">Loading…</div>
+        <details style="margin-top:8px">
+          <summary style="font-size:.72rem;cursor:pointer;color:var(--text-muted)">Advanced — the email template
+            advertisers get</summary>
+          <label class="dev-field-label" for="devAdSubject">Subject</label>
+          <input class="dev-input" id="devAdSubject" type="text" maxlength="140" oninput="updateContactPreview()">
+          <label class="dev-field-label" for="devAdBody">Body (blank lines allowed)</label>
+          <textarea class="dev-input" id="devAdBody" rows="7" maxlength="2000" oninput="updateContactPreview()"></textarea>
+        </details>
       </div>
       <div class="dev-section">
         <div class="dev-section-title">🧪 Diagnostics, links &amp; reset</div>
@@ -5353,6 +5553,238 @@
         if (status) status.textContent = '❌ ' + e.message;
         toast('Could not save support links: ' + e.message, 'error');
       }
+    }
+
+    /* ================= Contact & advertising ================= */
+    // The card is rendered from /api/contact (contact_links.json) so one address
+    // works in production and on every device. The dev panel edits it with a live
+    // preview; an empty field is hidden rather than filled with a made-up value.
+    let CONTACT_CACHE = null;
+    let CONTACT_SAVED_AT = null;
+
+    function contactMailto(email, subject, body) {
+      const q = [];
+      if (subject) q.push('subject=' + encodeURIComponent(subject));
+      if (body) q.push('body=' + encodeURIComponent(body));
+      return 'mailto:' + email + (q.length ? '?' + q.join('&') : '');
+    }
+
+    function contactDevMode() {
+      return location.search.includes('dev=true') || localStorage.getItem('pp-dev-mode') === 'true';
+    }
+
+    function applyContact(d) {
+      const data = d || {};
+      CONTACT_CACHE = data;
+      const support = data.support_email || '';
+      const ads = data.ads_email || '';
+      const phone = data.phone || '';
+      const location = data.location || '';
+      const website = data.website || '';
+
+      const items = [];
+      if (support) items.push(`<span class="ci-item">📧 <a href="mailto:${esc(support)}">${esc(support)}</a></span>`);
+      if (phone) items.push(`<span class="ci-item">📱 <a href="tel:${esc(phone.replace(/[^\d+]/g, ''))}">${esc(phone)}</a></span>`);
+      if (location) items.push(`<span class="ci-item">📍 ${esc(location)}</span>`);
+      if (website) items.push(`<span class="ci-item">🌐 <a href="${esc(website)}" target="_blank" rel="noopener">${esc(website.replace(/^https?:\/\//, ''))}</a></span>`);
+      const info = $('contactInfo');
+      if (info) info.innerHTML = items.join('') || '<span class="ci-item">📧 Contact details are being set up.</span>';
+
+      const emailBtn = $('contactEmailBtn');
+      if (emailBtn) {
+        emailBtn.hidden = !support;
+        if (support) emailBtn.href = contactMailto(support, 'PricePulse enquiry', '');
+      }
+
+      const pitch = $('contactAdPitch');
+      if (pitch) pitch.textContent = data.ad_pitch || '';
+      const adBox = $('contactAdBox');
+      if (adBox) adBox.hidden = !(ads || data.ad_pitch);
+      const adBtn = $('contactAdBtn');
+      if (adBtn) {
+        adBtn.hidden = !ads;
+        if (ads) adBtn.href = contactMailto(ads, data.ad_subject || 'Advertising enquiry — PricePulse', data.ad_body || '');
+      }
+      const adMail = $('contactAdMail');
+      if (adMail) {
+        adMail.innerHTML = ads
+          ? `Or email <a href="mailto:${esc(ads)}">${esc(ads)}</a>`
+          : 'The advertising inbox has not been set yet.';
+      }
+      const kit = $('contactMediaKitBtn');
+      if (kit) {
+        kit.hidden = !data.media_kit_url;
+        if (data.media_kit_url) kit.href = data.media_kit_url;
+      }
+      const badge = $('contactBadge');
+      if (badge) badge.hidden = !(data.email_is_default && contactDevMode());
+      CONTACT_SAVED_AT = data.updated_at || null;
+    }
+
+    fetch('/api/contact').then(r => r.json()).then(applyContact)
+      .catch(() => { /* keep the static default card — no invented values either way */ });
+
+    function contactDraft() {
+      const val = id => (($(id) || {}).value || '').trim();
+      return {
+        ads_email: val('devAdsEmail'),
+        support_email: val('devSupportEmail'),
+        phone: val('devContactPhone'),
+        location: val('devContactLocation'),
+        website: val('devContactWebsite'),
+        media_kit_url: val('devMediaKitUrl'),
+        ad_pitch: (($('devAdPitch') || {}).value || '').trim(),
+        ad_subject: val('devAdSubject'),
+        ad_body: (($('devAdBody') || {}).value || '').trim(),
+      };
+    }
+
+    function fillContactEditor(d) {
+      const data = d || {};
+      const set = (id, v) => { const el = $(id); if (el) el.value = v || ''; };
+      set('devAdsEmail', data.ads_email);
+      set('devSupportEmail', data.support_email);
+      set('devContactPhone', data.phone);
+      set('devContactLocation', data.location);
+      set('devContactWebsite', data.website);
+      set('devMediaKitUrl', data.media_kit_url);
+      set('devAdPitch', data.ad_pitch);
+      set('devAdSubject', data.ad_subject);
+      set('devAdBody', data.ad_body);
+      updateContactPreview();
+    }
+
+    function emailLooksValid(value) {
+      return !value || /^[^@\s]{1,64}@[^@\s]{1,190}\.[A-Za-z]{2,}$/.test(value);
+    }
+
+    function updateContactPreview() {
+      const box = $('devContactPreview');
+      if (!box) return;
+      const d = contactDraft();
+      const adsOk = emailLooksValid(d.ads_email);
+      const supportOk = emailLooksValid(d.support_email);
+      const ads = adsOk ? d.ads_email : '';
+      const support = supportOk ? d.support_email : '';
+      box.innerHTML = `
+        <b>📬 Contact Us</b><br>
+        ${support ? '📧 ' + esc(support) : '<span style="color:var(--orange)">No support email — that line is hidden.</span>'}
+        ${d.phone ? '<br>📱 ' + esc(d.phone) : ''}
+        ${d.location ? '<br>📍 ' + esc(d.location) : ''}
+        <div class="pc-ad"><b>📢 Advertise on PricePulse</b><br>${esc(d.ad_pitch || 'No pitch — the ad block is hidden.')}
+        <br><span class="pc-mail">${ads ? esc(ads) : '<span style="color:var(--orange)">No advertising email yet</span>'}</span>
+        ${ads ? '<br><span style="color:var(--text-muted)">Subject: ' + esc(d.ad_subject || 'Advertising enquiry — PricePulse') + '</span>' : ''}</div>`;
+      if (!adsOk || !supportOk) return;
+      // Live on the real card too, so this is a preview and not a mock-up.
+      applyContact({ ...(CONTACT_CACHE || {}), ...d, email_is_default: false });
+    }
+
+    function loadContactEditor() {
+      const status = $('devContactStatus');
+      if (status) status.textContent = 'Loading from server…';
+      fetch('/api/contact').then(r => r.json()).then(d => {
+        fillContactEditor(d);
+        applyContact(d);
+        if (status) {
+          const when = d.updated_at ? ' Saved ' + new Date(d.updated_at).toLocaleString() + '.' : '';
+          status.innerHTML = (d.email_is_default
+            ? '⚠️ Still the shipped default address. Set your own advertising email above.'
+            : '✅ ' + (d.ads_email
+              ? 'Advertising inbox: <b>' + esc(d.ads_email) + '</b>.'
+              : 'No advertising email — the ad block is hidden.')) + when;
+        }
+      }).catch(e => { if (status) status.textContent = '❌ Could not load contact settings: ' + e.message; });
+    }
+
+    async function saveContactSettings() {
+      const status = $('devContactStatus');
+      const body = contactDraft();
+      const bad = [['devAdsEmail', body.ads_email], ['devSupportEmail', body.support_email]]
+        .find(([, v]) => !emailLooksValid(v));
+      if (bad) {
+        if (status) status.textContent = '❌ That email address does not look valid — fix it before saving.';
+        const el = $(bad[0]); if (el) el.focus();
+        return;
+      }
+      if (status) status.textContent = 'Saving…';
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        try {
+          const token = localStorage.getItem('pp-ads-token');
+          if (token) headers['X-Ads-Token'] = token;
+        } catch (_) { }
+        const resp = await fetch('/api/contact', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(body)
+        });
+        const d = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(d.detail || ('Server responded ' + resp.status));
+        fillContactEditor(d);
+        applyContact(d);
+        if (status) status.innerHTML = '✅ Saved on the server — every visitor and device now sees this.';
+        toast('Contact & advertising details saved', 'success');
+      } catch (e) {
+        if (status) status.textContent = '❌ ' + e.message;
+        toast('Could not save contact details: ' + e.message, 'error');
+      }
+    }
+
+    async function resetContactSettings() {
+      if (!confirm('Reset the contact card to the shipped defaults? Your saved email, pitch and template are discarded.')) return;
+      const status = $('devContactStatus');
+      try {
+        const headers = {};
+        try {
+          const token = localStorage.getItem('pp-ads-token');
+          if (token) headers['X-Ads-Token'] = token;
+        } catch (_) { }
+        const resp = await fetch('/api/contact', { method: 'DELETE', headers });
+        const d = await resp.json();
+        if (!resp.ok) throw new Error(d.detail || ('Server responded ' + resp.status));
+        fillContactEditor(d);
+        applyContact(d);
+        if (status) status.textContent = '♻️ Reset to the shipped defaults.';
+        toast('Contact details reset', 'info');
+      } catch (e) { if (status) status.textContent = '❌ ' + e.message; }
+    }
+
+    function testAdMailto() {
+      const d = contactDraft();
+      const email = d.ads_email || d.support_email;
+      if (!email || !emailLooksValid(email)) { toast('Add a valid email first', 'error'); return; }
+      window.location.href = contactMailto(email, d.ad_subject || 'Advertising enquiry — PricePulse', d.ad_body || '');
+      toast('Opening your email app…', 'info');
+    }
+
+    function copyAdEmail() {
+      const d = contactDraft();
+      const email = d.ads_email || d.support_email;
+      if (!email) { toast('No email to copy yet', 'error'); return; }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(email)
+          .then(() => toast('Copied ' + email, 'success'))
+          .catch(() => toast('Copy failed — select the address manually', 'error'));
+      } else {
+        toast('Clipboard unavailable — select the address manually', 'error');
+      }
+    }
+
+    function openContactSection() {
+      const panel = $('devPanel');
+      if (panel.hidden) toggleDevPanel();
+      setTimeout(() => {
+        devInitPanelUX();
+        const sec = document.querySelector('#devPanel .dev-section[data-dev-key="contact"]');
+        if (!sec) return;
+        if ($('devSearch')) $('devSearch').value = '';
+        devFilterSections('');
+        sec.classList.remove('collapsed');
+        sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        loadContactEditor();
+        const first = $('devAdsEmail');
+        if (first) first.focus({ preventScroll: true });
+      }, 120);
     }
 
     /* ================= Version ================= */
@@ -6518,7 +6950,6 @@
     const DEV_SETTINGS_KEYS = {
       layout: 'pp-dev-layout',
       legal: 'pp-legal-html',
-      contact: 'pp-contact-json',
       feedback_prompt: 'pp-feedback-prompt',
       cookie_text: 'pp-cookie-text',
       cookie_collapsed: 'pp-legal-collapsed',
@@ -6563,17 +6994,6 @@
       // Apply edits
       try {
         if (settings.legal) $('legalContent').innerHTML = settings.legal;
-        if (settings.contact) {
-          const c = JSON.parse(settings.contact);
-          $('contactInfo').innerHTML = [
-            c.email ? `<span class="ci-item">📧 <a href="mailto:${esc(c.email)}">${esc(c.email)}</a></span>` : '',
-            c.phone ? `<span class="ci-item">📱 <a href="tel:${esc((c.phone || '').replace(/\s+/g, ''))}">${esc(c.phone)}</a></span>` : '',
-            c.location ? `<span class="ci-item">📍 ${esc(c.location)}</span>` : '',
-            c.website ? `<span class="ci-item">🌐 <a href="${esc(c.website)}" target="_blank" rel="noopener">${esc(c.website)}</a></span>` : '',
-          ].filter(Boolean).join('');
-          const contactBtn = document.querySelector('.contact-btn');
-          if (contactBtn && c.email) contactBtn.href = `mailto:${c.email}?subject=PricePulse Feedback`;
-        }
         if (settings.feedback_prompt) {
           const f = JSON.parse(settings.feedback_prompt);
           const sec = $('bottomFeedbackSection');
@@ -6777,11 +7197,12 @@
       editpagecontent: { key: 'content', keywords: 'legal contact feedback cookie footer text edit content privacy terms', desc: 'Opens the inline editor for the footer blocks: legal text, contact details, the feedback prompt and the cookie banner. Saved in this browser.' },
       togglenavtabs: { key: 'tabs', keywords: 'nav tabs navigation hide show visibility menu', desc: 'Shows or hides top navigation tabs. A hidden tab still opens by direct URL, so hide rather than delete when testing.' },
       supportdonatelinks: { key: 'support', keywords: 'support donate coffee ko-fi paypal links button', desc: 'Sets the public support card\u2019s links. Until a real link is saved the card says \u201csupport links coming soon\u201d instead of pointing at an unverified page.' },
+      contactadvertising: { key: 'contact', keywords: 'contact advertise advertising ads email inbox media kit pitch enquiries mailto phone location website card', desc: 'The contact card and its \u201cAdvertise on PricePulse\u201d block, edited with a live preview and saved on the server: which inbox buyers write to, the pitch they read, and the email template that opens.' },
       diagnosticslinksreset: { key: 'diag', keywords: 'diagnostics copy reset danger clear localstorage api swagger health snapshot bug report', desc: 'Copy a client + server diagnostic snapshot for a bug report, reset everything this panel saved, or jump to an API endpoint.' }
     };
 
     const DEV_KEY_LABELS = {
-      layout: 'page layout', legal: 'legal text', contact: 'contact info',
+      layout: 'page layout', legal: 'legal text',
       feedback_prompt: 'feedback prompt', cookie_text: 'cookie banner text',
       cookie_collapsed: 'cookie banner state', simulated_ad: 'simulated ad',
       ad_img_data: 'ad image', ad_video_data: 'ad video', theme: 'theme',
@@ -6829,7 +7250,7 @@
             ? { text: 'custom', cls: 'warn' }
             : { text: 'default', cls: 'off' };
         case 'content': {
-          const edited = ['legal', 'contact', 'feedback_prompt', 'cookie_text']
+          const edited = ['legal', 'feedback_prompt', 'cookie_text']
             .filter(k => devLsGet(DEV_SETTINGS_KEYS[k]) !== null).length;
           return edited ? { text: edited + ' edited', cls: 'warn' } : { text: 'untouched', cls: 'off' };
         }
@@ -6845,6 +7266,13 @@
           return devLsGet(DEV_SETTINGS_KEYS.simulated_ad)
             ? { text: 'injected', cls: 'warn' }
             : { text: 'idle', cls: 'off' };
+        case 'contact': {
+          if (!CONTACT_CACHE) return { text: 'loading', cls: 'off' };
+          const email = CONTACT_CACHE.ads_email || CONTACT_CACHE.support_email;
+          return CONTACT_CACHE.email_is_default
+            ? { text: 'default address', cls: 'warn' }
+            : (email ? { text: 'live', cls: 'on' } : { text: 'no email', cls: 'warn' });
+        }
         case 'diag': {
           const n = devOverrideList().length;
           return { text: n ? n + ' saved' : 'clean', cls: n ? 'warn' : 'on' };
@@ -7912,14 +8340,6 @@
         fields = [
           { id: 'editLegal', label: 'Legal HTML Content', type: 'textarea', value: $('legalContent').innerHTML }
         ];
-      } else if (target === 'contact') {
-        title = '📬 Edit Contact Info';
-        fields = [
-          { id: 'editContactEmail', label: 'Email Address', type: 'text', value: 'support@pricepulse.ae' },
-          { id: 'editContactPhone', label: 'Phone Number', type: 'text', value: '+971 50 123 4567' },
-          { id: 'editContactLocation', label: 'Location', type: 'text', value: 'UAE (Abu Dhabi)' },
-          { id: 'editContactWebsite', label: 'Website URL', type: 'text', value: 'https://pricepulse.ae' },
-        ];
       } else if (target === 'feedback') {
         title = '💬 Edit Feedback Prompt';
         fields = [
@@ -7976,22 +8396,6 @@
           localStorage.setItem('pp-legal-html', html);
           toast('Legal text updated & saved to localStorage', 'success');
         }
-      } else if (target === 'contact') {
-        const email = $('editContactEmail').value;
-        const phone = $('editContactPhone').value;
-        const loc = $('editContactLocation').value;
-        const web = $('editContactWebsite').value;
-        const info = { email, phone, location: loc, website: web };
-        $('contactInfo').innerHTML = [
-          `<span class="ci-item">📧 <a href="mailto:${esc(email)}">${esc(email)}</a></span>`,
-          `<span class="ci-item">📱 <a href="tel:${esc(phone.replace(/\s+/g, ''))}">${esc(phone)}</a></span>`,
-          `<span class="ci-item">📍 ${esc(loc)}</span>`,
-          `<span class="ci-item">🌐 <a href="${esc(web)}" target="_blank" rel="noopener">${esc(web)}</a></span>`,
-        ].join('');
-        const contactBtn = document.querySelector('.contact-btn');
-        if (contactBtn) contactBtn.href = `mailto:${email}?subject=PricePulse Feedback`;
-        localStorage.setItem('pp-contact-json', JSON.stringify(info));
-        toast('Contact info updated & saved to localStorage', 'success');
       } else if (target === 'feedback') {
         const title = $('editFeedbackTitle').value;
         const sub = $('editFeedbackSub').value;
@@ -8068,18 +8472,6 @@
       try {
         const legal = localStorage.getItem('pp-legal-html');
         if (legal) $('legalContent').innerHTML = legal;
-        const contact = localStorage.getItem('pp-contact-json');
-        if (contact) {
-          const c = JSON.parse(contact);
-          $('contactInfo').innerHTML = [
-            c.email ? `<span class="ci-item">📧 <a href="mailto:${esc(c.email)}">${esc(c.email)}</a></span>` : '',
-            c.phone ? `<span class="ci-item">📱 <a href="tel:${esc((c.phone || '').replace(/\s+/g, ''))}">${esc(c.phone)}</a></span>` : '',
-            c.location ? `<span class="ci-item">📍 ${esc(c.location)}</span>` : '',
-            c.website ? `<span class="ci-item">🌐 <a href="${esc(c.website)}" target="_blank" rel="noopener">${esc(c.website)}</a></span>` : '',
-          ].filter(Boolean).join('');
-          const contactBtn = document.querySelector('.contact-btn');
-          if (contactBtn && c.email) contactBtn.href = `mailto:${c.email}?subject=PricePulse Feedback`;
-        }
         const fp = localStorage.getItem('pp-feedback-prompt');
         if (fp) {
           const f = JSON.parse(fp);

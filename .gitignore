@@ -44,6 +44,9 @@ _test_scratch/
 # Operator's own support/payment links (pasted in the dev panel)
 support_links.json
 
+# Public contact card + advertising-enquiry address (dev panel)
+contact_links.json
+
 # Optional free public-tunnel helper (see "Share it publicly" in README)
 tools/cloudflared.exe
 

@@ -11,6 +11,28 @@ from playwright.async_api import BrowserContext, Page
 from .models import GroceryProduct, OfferInfo, OfferType
 
 
+class PlatformBlockedError(Exception):
+    """A storefront answered with an anti-bot wall instead of products.
+
+    A blocked store must never look like a store with no matches, so the
+    engine reports this reason in the search errors instead of returning [].
+    """
+
+
+# Anti-bot walls we have actually seen, matched case-insensitively against the
+# page title and the start of its text: (marker, what it means).
+_BLOCK_MARKERS = (
+    ("just a moment", "Cloudflare 'Just a moment…' JS challenge"),
+    ("attention required", "Cloudflare 'Attention Required' block"),
+    ("you have been blocked", "Cloudflare 'you have been blocked'"),
+    ("access denied", "Akamai 'Access Denied'"),
+    ("request unsuccessful", "Akamai 'Request unsuccessful'"),
+    ("enter the characters seen in the image", "image CAPTCHA challenge"),
+    ("client challenge", "CAPTCHA / JS challenge"),
+    ("verify you are human", "human-verification wall"),
+)
+
+
 class ScraperLogger:
     """Centralized logging for scrapers with structured output."""
 
@@ -43,6 +65,10 @@ class BaseScraper(ABC):
         #                     engine if the hard timeout still fires.
         self.deadline: Optional[float] = None
         self.partial_products: List[GroceryProduct] = []
+        # Set by _safe_goto when the storefront served an anti-bot wall. The
+        # engine reads it when a scraper comes back empty and reports it, so a
+        # blocked store is never silently counted as "no matches".
+        self.blocked_reason: Optional[str] = None
 
     # ── Deadline helpers ─────────────────────────────────────────────
     def time_left(self) -> Optional[float]:
@@ -131,9 +157,20 @@ class BaseScraper(ABC):
                 savings=round(discount, 2),
             )
         if badge:
+            # The store printed the percentage itself ("13% OFF"), so it is a
+            # reported figure — not an inferred one. Keep it as a tag so a deal
+            # can be sorted and filtered without a struck-through price.
+            pct = None
+            m = re.search(r"(\d{1,2}(?:\.\d)?)\s*%\s*OFF", badge, re.IGNORECASE)
+            if m:
+                try:
+                    pct = float(m.group(1))
+                except ValueError:
+                    pct = None
             return OfferInfo(
                 offer_type=OfferType.SALE,
                 badge_text=badge,
+                discount_percent=pct,
             )
         if promo_code:
             return OfferInfo(
@@ -148,14 +185,58 @@ class BaseScraper(ABC):
         """Random delay to mimic human behavior."""
         await asyncio.sleep(random.randint(min_ms, max_ms) / 1000)
 
+    async def detect_block(self, page: Page, status=None) -> Optional[str]:
+        """Return a human reason when the page is an anti-bot wall, else None.
+
+        Checked on the title and the first few KB of visible text, plus the
+        HTTP status. Every marker here is a wall observed on a real storefront;
+        none of them is a guess about a page that renders normally.
+        """
+        title = ""
+        text = ""
+        try:
+            title = await page.title()
+        except Exception:
+            pass
+        try:
+            text = await page.evaluate(
+                "() => ((document.body && document.body.innerText) || '').slice(0, 4000)"
+            )
+        except Exception:
+            pass
+        blob = f"{title}\n{text}".lower()
+        for marker, reason in _BLOCK_MARKERS:
+            if marker in blob:
+                suffix = f" (HTTP {status})" if status else ""
+                return f"{reason}{suffix}"
+        if status in (403, 429):
+            return f"HTTP {status} — the storefront rejected the request (anti-bot)"
+        return None
+
     async def _safe_goto(self, page: Page, url: str, timeout: int = 25000) -> bool:
-        """Navigate to URL with error handling."""
+        """Navigate to URL, returning False on failure or an anti-bot wall.
+
+        On a wall it records `blocked_reason` and returns False so the scraper
+        stops instead of burning its remaining seconds on a page that holds no
+        products.
+        """
         try:
             self.logger.debug(f"Navigating to: {url}")
             start = time.time()
-            await page.goto(url, wait_until="domcontentloaded", timeout=timeout)
+            response = await page.goto(url, wait_until="domcontentloaded", timeout=timeout)
             elapsed = time.time() - start
             self.logger.debug(f"Navigation completed in {elapsed:.1f}s")
+            status = response.status if response is not None else None
+            reason = await self.detect_block(page, status)
+            if reason:
+                self.blocked_reason = reason
+                self.logger.warning(
+                    f"{self.platform_name}: anti-bot wall at {url} — {reason}"
+                )
+                return False
+            # Deliberately not cleared here: one URL can be walled while the
+            # next one loads, and the reason is only used when the scraper ends
+            # with no products at all. The engine resets it per run.
             return True
         except Exception as e:
             self.logger.error(f"Navigation error for {url}: {e}")
