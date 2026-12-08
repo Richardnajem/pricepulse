@@ -1,11 +1,79 @@
 import asyncio
 import re
 from typing import List
+from urllib.parse import quote_plus
 
 from playwright.async_api import BrowserContext
 
 from .base import BaseScraper
 from .models import GroceryProduct
+
+
+# Grandiose is a Magento 2 storefront. Their own search page answers "no results"
+# for plenty of products that they actually sell (salmon, meat, fish, tahini …),
+# while the category pages for the same items list them with prices. So the
+# product grid below is read with Magento's real markup (works on both the search
+# page and a category page), and a category page is used as the fallback.
+_EXTRACT_CARDS_JS = r"""() => {
+    const parsePrice = (el) => {
+        if (!el) return 0;
+        // Magento prints the amount in data-price-amount; the visible number is
+        // split into .price-currency-symbol (“AED”) + .price-amount.
+        const attr = el.getAttribute ? el.getAttribute('data-price-amount') : null;
+        if (attr) {
+            const v = parseFloat(attr);
+            if (v > 0 && v < 10000) return v;
+        }
+        const m = (el.innerText || el.textContent || '').match(/(\d+(?:[.,]\d{1,2})?)/);
+        if (!m) return 0;
+        const val = parseFloat(m[1].replace(',', '.'));
+        return (val > 0 && val < 10000) ? val : 0;
+    };
+    const out = [];
+    const seen = new Set();
+    const cards = Array.from(document.querySelectorAll(
+        'li.item.product, [class*="product-item"]'
+    ));
+    for (const card of cards) {
+        try {
+            const link = card.querySelector('.product-item-link')
+                || card.querySelector('a.product.photo[href]')
+                || card.querySelector('a[href*="grandiose.ae/"]');
+            let title = link ? (link.innerText || link.textContent || '').trim() : '';
+            if (!title) {
+                const img = card.querySelector('img[alt]');
+                title = img ? (img.alt || '').trim() : '';
+            }
+            title = title.replace(/\s+/g, ' ');
+            if (!title || title.length < 3 || title.length > 200) continue;
+
+            let url = '';
+            const hrefSrc = link ? (link.getAttribute('href') || '') : '';
+            if (hrefSrc && hrefSrc !== '#') url = link.href || hrefSrc;
+
+            // Current price first (Magento renders special-price before old-price).
+            const price = parsePrice(card.querySelector('[data-price-type="finalPrice"]'))
+                || parsePrice(card.querySelector('.special-price .price-amount, .price-final_price .price-amount, .price-amount, .price'));
+            if (!price) continue;
+            const original = parsePrice(card.querySelector('[data-price-type="oldPrice"]'))
+                || parsePrice(card.querySelector('.old-price .price-amount'));
+
+            const badgeEl = card.querySelector('.saving-percentage-badge');
+            const badge = badgeEl ? (badgeEl.innerText || '').trim() : '';
+
+            const img = card.querySelector('img.product-image-photo, img[src*="/media/catalog/product"]');
+            const imgUrl = img ? (img.getAttribute('src') || img.getAttribute('data-src') || '') : '';
+
+            const key = title.toLowerCase() + '|' + price;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            out.push({ title, price, original: original > price ? original : null,
+                       badge, url, imgUrl });
+            if (out.length >= 20) break;
+        } catch (e) { continue; }
+    }
+    return out;
+}"""
 
 
 class GrandioseScraper(BaseScraper):
@@ -15,212 +83,50 @@ class GrandioseScraper(BaseScraper):
     async def scrape(self, context: BrowserContext, query: str) -> List[GroceryProduct]:
         page = await context.new_page()
         products = []
-        api_data = []
-
-        async def handle_response(response):
-            try:
-                if response.status == 200 and "json" in response.headers.get("content-type", ""):
-                    url = response.url
-                    if any(kw in url for kw in ["search", "catalog", "product", "api", "graphql"]):
-                        try:
-                            data = await response.json()
-                            if data is not None:
-                                api_data.append(data)
-                        except Exception:
-                            pass
-            except Exception:
-                pass
-
-        page.on("response", handle_response)
 
         try:
-            # Grandiose is a Magento store. We try driving the search box
-            # first; if that fails, navigate directly to the search URL.
-            search_url = f"{self.base_url}/search/?q={query}"
-            if not await self._safe_goto(page, f"{self.base_url}/", timeout=40000):
-                return products
+            # Grandiose is a Magento store. Go straight to its search results
+            # page: driving the homepage search box landed on the same URL but
+            # left whatever the homepage happened to render on screen, and the
+            # card reader then reported those unrelated tiles as matches.
+            search_url = f"{self.base_url}/search/?q={quote_plus(query)}"
+            # A walled or slow search page is not the end of the search: the
+            # category page for the same product still lists it, so fall through
+            # to the category step instead of returning nothing.
+            search_ok = await self._goto_past_challenge(page, search_url, timeout=30000)
+            if not search_ok:
+                self.logger.debug(
+                    "Grandiose: search page unavailable; using category pages"
+                )
 
             await self._human_delay(1500, 2500)
 
-            # The homepage opens a full-screen promo modal ("Eat well, live
-            # well, stay happy.") whose wrapper intercepts pointer events, so
-            # every search-box click used to burn its 5s timeout and then fall
-            # back to the URL anyway. Removing the overlay costs nothing.
-            try:
-                await page.evaluate(
-                    """() => {
-                        document.querySelectorAll(
-                            '.modals-wrapper, [class*="modal" i], [class*="overlay" i]'
-                        ).forEach(el => { if (el && el.style) el.style.display = 'none'; });
-                    }"""
-                )
-            except Exception:
-                pass
-
-            box = await page.query_selector('#search')
-            if box:
+            # The product grid on the search results page. An empty grid is a
+            # normal answer here (their index misses plenty of real products),
+            # and whatever tiles the page does render still have to mention the
+            # query to count.
+            if search_ok:
                 try:
-                    await box.click(timeout=2000)
-                    await box.fill(query)
-                    await self._human_delay(400, 800)
-                    await box.press("Enter")
-                    for _ in range(15):
-                        await asyncio.sleep(1)
-                        if "/search/" in page.url or "q=" in page.url:
-                            break
-                    await self._human_delay(3000, 5000)
-                except Exception as e:
-                    self.logger.debug(f"Grandiose search box failed: {e}")
-                    # Fallback: navigate directly
-                    await self._safe_goto(page, search_url, timeout=40000)
-                    await self._human_delay(4000, 6000)
-            else:
-                await self._safe_goto(page, search_url, timeout=40000)
-                await self._human_delay(4000, 6000)
+                    await self._scroll_page(page, 3)
+                except Exception as exc:
+                    self.logger.debug(f"Grandiose scroll skipped: {exc}")
+                await self._human_delay(2000, 3000)
+                self.logger.debug(
+                    f"Grandiose: reading the search results grid (url={page.url})"
+                )
+                products = self._keep_relevant(await self._read_cards(page, query), query)
 
-            await self._scroll_page(page, 3)
-            await self._human_delay(2000, 3000)
-
-            # 1. Try API data first
-            for data in api_data:
-                items = self._scan_for_products(data)
-                for item in items:
-                    key = f"{item['title'].lower()}|{item['price']}"
-                    if any(f"{p.title.lower()}|{p.price_aed}" == key for p in products):
-                        continue
-                    offer = self._build_offer(item["price"], item.get("original"), badge=item.get("badge"))
-                    products.append(
-                        GroceryProduct(
-                            platform=self.platform_name,
-                            title=item["title"][:200],
-                            price_aed=item["price"],
-                            original_price_aed=item.get("original"),
-                            url=item.get("url"),
-                            image_url=item.get("image"),
-                            offer=offer,
-                            search_query=query,
-                        )
-                    )
-                    if len(products) >= 15:
-                        break
-                if len(products) >= 15:
-                    break
-
-            # 2. DOM extraction — Grandiose uses a product grid with clear structure
+            # The site's search index is incomplete (a real product can answer
+            # "no results found"). Fall back to the category that holds the
+            # query — e.g. "salmon" → /fish-seafood/salmon — and read its grid.
             if not products:
-                self.logger.debug("Grandiose: Trying DOM extraction")
-                raw_products = await page.evaluate(r"""() => {
-                    const results = [];
-                    const seen = new Set();
-
-                    // Grandiose product cards — try multiple selectors
-                    const cardSelectors = [
-                        '.product-item', '.product-card', '[class*="product"]',
-                        '[class*="ProductCard"]', '.item', '[class*="item"]',
-                    ];
-                    let cards = [];
-                    for (const sel of cardSelectors) {
-                        try {
-                            const found = document.querySelectorAll(sel);
-                            if (found.length > cards.length) cards = Array.from(found);
-                        } catch(e) {}
-                    }
-
-                    // Also try product links
-                    if (cards.length === 0) {
-                        cards = Array.from(document.querySelectorAll('a[href*="/catalog/product"]'));
-                    }
-
-                    for (const card of cards) {
-                        try {
-                            const text = (card.innerText || '').trim();
-                            if (text.length < 5 || text.length > 600) continue;
-
-                            // Title
-                            let title = '';
-                            const titleEl = card.querySelector(
-                                '[class*="title"], [class*="name"], [class*="product-name"], h2, h3, h4'
-                            );
-                            if (titleEl) title = titleEl.innerText.trim();
-                            if (!title) {
-                                const img = card.querySelector('img');
-                                title = img ? (img.alt || '').trim() : '';
-                            }
-                            if (!title || title.length < 3) continue;
-
-                            // Price — Grandiose shows AED price prominently
-                            let price = 0;
-                            let original = null;
-
-                            // Look for the special price (current)
-                            const specialPriceEl = card.querySelector('[class*="special"], [class*="current"], [class*="sale"]');
-                            if (specialPriceEl) {
-                                const m = specialPriceEl.innerText.match(/(\d+\.\d{2})/);
-                                if (m) price = parseFloat(m[1]);
-                            }
-
-                            // Fallback: first decimal price in text
-                            if (!price) {
-                                const m = text.match(/(\d+\.\d{2})/);
-                                if (m) price = parseFloat(m[1]);
-                            }
-                            if (price <= 0 || price > 10000) continue;
-
-                            // Original price — look for old price
-                            const oldPriceEl = card.querySelector('[class*="old"], [class*="regular"], del, s, [class*="was"]');
-                            if (oldPriceEl) {
-                                const om = oldPriceEl.innerText.match(/(\d+\.\d{2})/);
-                                if (om && parseFloat(om[1]) > price) original = parseFloat(om[1]);
-                            }
-
-                            // Badge — percentage OFF
-                            let badge = '';
-                            const bm = text.match(/(\d+%\s*OFF)/i);
-                            if (bm) badge = bm[1];
-
-                            // URL
-                            let url = '';
-                            const linkEl = card.tagName === 'A' ? card : card.querySelector('a[href]');
-                            if (linkEl) {
-                                const h = linkEl.getAttribute('href') || '';
-                                url = h.startsWith('http') ? h : 'https://www.grandiose.ae' + h;
-                            }
-
-                            // Image
-                            const imgEl = card.querySelector('img');
-                            const imgUrl = imgEl ? (imgEl.src || imgEl.getAttribute('data-src') || '') : '';
-
-                            const key = title.toLowerCase() + '|' + price;
-                            if (seen.has(key)) continue;
-                            seen.add(key);
-                            results.push({
-                                title: title.substring(0, 200),
-                                price,
-                                original,
-                                badge,
-                                url,
-                                imgUrl,
-                            });
-                            if (results.length >= 15) break;
-                        } catch (e) { continue; }
-                    }
-                    return results;
-                }""")
-
-                for item in raw_products:
-                    offer = self._build_offer(item["price"], item.get("original"), badge=item.get("badge"))
-                    products.append(
-                        GroceryProduct(
-                            platform=self.platform_name,
-                            title=item["title"],
-                            price_aed=item["price"],
-                            original_price_aed=item.get("original"),
-                            url=item.get("url"),
-                            image_url=item.get("imgUrl"),
-                            offer=offer,
-                            search_query=query,
-                        )
-                    )
+                products = await self._scrape_matching_categories(
+                    context, query, await self._read_nav(page)
+                )
+                if products:
+                    # The fallback found real rows even if the search page was
+                    # walled; there is nothing blocked to report.
+                    self.blocked_reason = None
 
             self.logger.info(f"Extracted {len(products)} products from Grandiose")
 
@@ -231,45 +137,189 @@ class GrandioseScraper(BaseScraper):
 
         return products
 
-    def _scan_for_products(self, obj) -> list:
-        """Recursively scan JSON for product-like dicts."""
-        found = []
-        if isinstance(obj, dict):
-            name = obj.get("name") or obj.get("title") or obj.get("productName")
-            if name and isinstance(name, str) and len(name) > 2:
-                for key in ("price", "sellingPrice", "final_price", "special_price"):
-                    val = obj.get(key)
-                    if val is not None:
-                        try:
-                            price = float(val)
-                        except Exception:
-                            continue
-                        if price > 0 and price < 10000:
-                            orig = None
-                            for ok in ("originalPrice", "regular_price", "was_price"):
-                                ov = obj.get(ok)
-                                if ov:
-                                    try:
-                                        orig = float(ov)
-                                        if orig <= price:
-                                            orig = None
-                                    except Exception:
-                                        pass
-                            url = obj.get("url") or obj.get("product_url") or ""
-                            if url and not url.startswith("http"):
-                                url = f"https://www.grandiose.ae{url}"
-                            found.append({
-                                "title": name[:200],
-                                "price": price,
-                                "original": orig,
-                                "url": url,
-                                "image": obj.get("image") or obj.get("image_url") or "",
-                                "badge": obj.get("badge") or "",
-                            })
-                            break
-            for v in obj.values():
-                found.extend(self._scan_for_products(v))
-        elif isinstance(obj, list):
-            for v in obj:
-                found.extend(self._scan_for_products(v))
-        return found
+    # ── Anti-bot challenge ──────────────────────────────────────────
+    async def _wait_out_challenge(self, page, seconds: float = 20.0) -> bool:
+        """Wait for the Fastly 'Client Challenge' page to solve itself.
+
+        Grandiose fronts the whole site with a JS challenge that then loads the
+        real page. Reading it as a wall (the default _safe_goto behaviour) makes
+        a working storefront look blocked, which is how salmon ended up with
+        zero results.
+        """
+        waited = 0.0
+        while waited < seconds:
+            try:
+                title = (await page.title() or "").lower()
+            except Exception:
+                title = ""
+            if "client challenge" not in title:
+                return True
+            await asyncio.sleep(0.5)
+            waited += 0.5
+        return False
+
+    async def _goto_past_challenge(self, page, url: str, timeout: int = 45000) -> bool:
+        """Navigate, letting the JS challenge resolve before judging the page."""
+        try:
+            response = await page.goto(url, wait_until="domcontentloaded", timeout=timeout)
+        except Exception as exc:
+            self.logger.error(f"Navigation error for {url}: {exc}")
+            return False
+        if not await self._wait_out_challenge(page):
+            self.blocked_reason = "JS challenge did not clear"
+            self.logger.warning(f"{self.platform_name}: challenge at {url} did not clear")
+            return False
+        status = response.status if response is not None else None
+        reason = await self.detect_block(page, status)
+        if reason:
+            self.blocked_reason = reason
+            self.logger.warning(f"{self.platform_name}: anti-bot wall at {url} — {reason}")
+            return False
+        return True
+
+    # ── Category nav ─────────────────────────────────────────────────
+    async def _read_nav(self, page):
+        """Collect the shop's category links plus their names."""
+        try:
+            return await page.evaluate(
+                r"""() => {
+                    const out = [];
+                    const seen = new Set();
+                    document.querySelectorAll('a[href]').forEach(a => {
+                        const href = a.getAttribute('href') || '';
+                        const text = (a.innerText || '').replace(/\s+/g, ' ').trim();
+                        if (!text) return;
+                        if (!/^https:\/\/www\.grandiose\.ae\/[a-z0-9-]+\/[a-z0-9-]+\/?$/.test(href)) return;
+                        if (seen.has(href)) return;
+                        seen.add(href);
+                        out.push({ name: text, url: href });
+                    });
+                    return out;
+                }"""
+            ) or []
+        except Exception:
+            return []
+
+    # ── Product grid ─────────────────────────────────────────────────
+    @staticmethod
+    def _query_tokens(query: str):
+        return [t for t in re.findall(r"[a-z0-9]+", query.lower()) if len(t) >= 3]
+
+    def _keep_relevant(self, products: List[GroceryProduct], query: str):
+        """Drop rows whose title does not mention the query at all."""
+        tokens = self._query_tokens(query)
+        if not tokens:
+            return products
+        kept = [p for p in products if any(t in p.title.lower() for t in tokens)]
+        return kept
+
+    async def _read_cards(self, page, query: str, limit: int = 15) -> List[GroceryProduct]:
+        """Read Magento product cards from the page currently open."""
+        out: List[GroceryProduct] = []
+        try:
+            raw = await page.evaluate(_EXTRACT_CARDS_JS)
+        except Exception as exc:
+            self.logger.debug(f"Grandiose card extraction failed: {exc}")
+            return out
+        for item in raw or []:
+            offer = self._build_offer(item["price"], item.get("original"), badge=item.get("badge"))
+            out.append(
+                GroceryProduct(
+                    platform=self.platform_name,
+                    title=item["title"],
+                    price_aed=item["price"],
+                    original_price_aed=item.get("original"),
+                    url=item.get("url"),
+                    image_url=item.get("imgUrl"),
+                    offer=offer,
+                    search_query=query,
+                )
+            )
+            if len(out) >= limit:
+                break
+        return out
+
+    # ── Category fallback ────────────────────────────────────────────
+    def _matching_categories(self, nav, query: str, limit: int = 3):
+        """Categories whose name/slug covers the query, best match first."""
+        tokens = self._query_tokens(query)
+        if not tokens:
+            return []
+        scored = []
+        for cat in nav or []:
+            name = (cat.get("name") or "").lower()
+            slug = (cat.get("url") or "").rstrip("/").rsplit("/", 1)[-1]
+            slug = slug.replace("-", " ").lower()
+            hits = sum(1 for t in tokens if t in name or t in slug)
+            if hits:
+                scored.append((hits, cat))
+        scored.sort(key=lambda pair: -pair[0])
+        out, seen = [], set()
+        for _, cat in scored:
+            if cat["url"] in seen:
+                continue
+            seen.add(cat["url"])
+            out.append(cat)
+            if len(out) >= limit:
+                break
+        return out
+
+    async def _scrape_matching_categories(
+        self, context: BrowserContext, query: str, nav
+    ) -> List[GroceryProduct]:
+        """Read the category pages that match the query and keep relevant rows."""
+        if not nav:
+            # The page we came from had no nav (e.g. an anti-bot wall); the
+            # homepage still carries the full category tree.
+            home = await context.new_page()
+            try:
+                if await self._goto_past_challenge(home, self.base_url + "/", timeout=40000):
+                    await self._human_delay(800, 1500)
+                    nav = await self._read_nav(home)
+            except Exception as exc:
+                self.logger.debug(f"Grandiose nav fallback failed: {exc}")
+            finally:
+                await home.close()
+        categories = self._matching_categories(nav, query)
+        if not categories:
+            return []
+        self.logger.info(
+            "Grandiose: site search found nothing; checking categories "
+            + ", ".join(c["name"] for c in categories)
+        )
+        tokens = self._query_tokens(query)
+        products: List[GroceryProduct] = []
+        for cat in categories:
+            if self.out_of_time(reserve=8) or len(products) >= 15:
+                break
+            page = await context.new_page()
+            try:
+                if not await self._goto_past_challenge(page, cat["url"], timeout=30000):
+                    continue
+                await self._human_delay(1200, 2000)
+                await self._scroll_page(page, 2)
+                await self._human_delay(800, 1500)
+                found = await self._read_cards(page, query, limit=15)
+                # Keep what the category page actually lists for the query; an
+                # exact category name ("Salmon") is trusted wholesale.
+                exact = cat["name"].strip().lower() in query.lower() or query.lower() in cat["name"].strip().lower()
+                relevant = [
+                    p for p in found
+                    if exact or any(t in p.title.lower() for t in tokens)
+                ]
+                for prod in relevant:
+                    if any(p.title.lower() == prod.title.lower() and p.price_aed == prod.price_aed
+                           for p in products):
+                        continue
+                    products.append(prod)
+                    if len(products) >= 15:
+                        break
+                self.logger.debug(
+                    f"Grandiose category '{cat['name']}': "
+                    f"{len(found)} cards, {len(relevant)} relevant"
+                )
+            except Exception as exc:
+                self.logger.debug(f"Grandiose category '{cat['name']}' failed: {exc}")
+            finally:
+                await page.close()
+        return products

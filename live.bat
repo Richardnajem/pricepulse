@@ -17,6 +17,12 @@ title UAE Grocery Price Scanner - Live
 :: ============================================================
 
 :: ---------- Find Python ----------
+:: The venv carries its own interpreter, so a system Python is only needed to
+:: CREATE it. Checking the venv first means the launcher still works on a machine
+:: where python is not on PATH - otherwise this exited before anything opened.
+set "VPY=venv\Scripts\python.exe"
+if exist "%VPY%" goto have_python
+
 set "PY="
 where python >nul 2>nul
 if not errorlevel 1 (set "PY=python") else (
@@ -54,7 +60,15 @@ if not exist "venv\Scripts\python.exe" (
         exit /b 1
     )
 )
+
+:have_python
 set "VPY=venv\Scripts\python.exe"
+if not exist "%VPY%" (
+    echo  [ERROR] The virtual environment is missing "%VPY%".
+    echo  Delete the "venv" folder and run live.bat setup again.
+    pause
+    exit /b 1
+)
 
 :: ---------- Install requirements (once; live.bat setup forces a reinstall) ----------
 if /i "%~1"=="setup" if exist "venv\.deps_ok" del "venv\.deps_ok"
@@ -74,9 +88,10 @@ if not exist "venv\.deps_ok" (
 echo  [SETUP] Checking Playwright Chromium browser...
 "%VPY%" -m playwright install chromium
 if errorlevel 1 (
-    echo  [ERROR] Failed to install Playwright Chromium.
-    pause
-    exit /b 1
+    echo  [WARNING] Playwright Chromium could not be installed.
+    echo            The website will still open; searches need it, so retry with:
+    echo              live.bat setup
+    echo.
 )
 
 :: ---------- Handle command-line arguments ----------
@@ -151,7 +166,7 @@ echo   URL: http://localhost:8000?dev=true
 echo   Dev panel: bottom-right 🛠 button
 echo  ============================================
 echo.
-start "" "http://localhost:8000?dev=true"
+call :open_browser "http://localhost:8000?dev=true"
 goto menu
 
 :: ---------- Web App (app first - browser opens only when the app is ready) ----------
@@ -173,7 +188,7 @@ if %errorlevel% equ 0 (
 ) else (
     echo  [WARNING] Not running as Administrator - cannot add firewall rule.
     echo  Your phone may not be able to connect unless you:
-    echo    1. Re-run this script as Administrator (right-click ^> Run as admin)
+    echo    1. Re-run this script as Administrator ^(right-click ^> Run as admin^)
     echo    2. OR disable Windows Firewall temporarily
     echo    3. OR run this command in an elevated Command Prompt:
     echo       netsh advfirewall firewall add rule name="PricePulse-8000" dir=in action=allow protocol=TCP localport=8000
@@ -244,13 +259,32 @@ if defined LAN_IP (
 )
 echo  ============================================================
 echo.
-start "" "http://localhost:8000"
+call :open_browser "http://localhost:8000"
 goto done
+
+:: ---------- Open the site in the default browser ----------
+:open_browser
+set "OPEN_URL=%~1"
+echo  [LIVE] Opening !OPEN_URL! ...
+:: Use Python's webbrowser: it goes through the registered default browser
+:: (Opera GX, Chrome, Edge, ...) and gives a real exit code. `start "" <url>`
+:: can silently do nothing when the shell association differs from the user's
+:: browser, which left the page never opening.
+"!VPY!" -c "import sys,webbrowser; sys.exit(0 if webbrowser.open(r'!OPEN_URL!') else 1)" >nul 2>nul
+if not errorlevel 1 goto open_browser_done
+start "" "!OPEN_URL!"
+:open_browser_done
+echo  [LIVE] Address: !OPEN_URL!
+echo  [LIVE] If no browser window appeared, copy that address into your browser.
+echo.
+exit /b 0
 
 :web_failed
 echo.
 echo  [ERROR] The app did not start within 45 seconds.
 echo  The browser was NOT opened - check the server window for errors.
+echo.
+echo  The website address is: http://localhost:8000
 echo.
 echo  Common fixes:
 echo    1. Check the server window for Python import errors

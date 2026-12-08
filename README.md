@@ -72,8 +72,8 @@ live.bat setup            REM Force-reinstall dependencies
 ### Web App
 
 ```bash
-python app.py
-# Open http://localhost:8000 in your browser
+python backend/app.py
+# Open http://localhost:8000 in your browser (or just double-click live.bat)
 ```
 
 Features:

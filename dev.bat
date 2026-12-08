@@ -168,11 +168,12 @@ echo  ============================================================
 echo.
 
 if /i "%~1"=="no-browser" (
-    echo  [DEV] Skipping browser launch (no-browser flag set).
+    echo  [DEV] Skipping browser launch ^(no-browser flag set^).
     goto done
 )
 
-explorer "http://localhost:8000?dev=true"
+"%VPY%" -c "import sys,webbrowser; sys.exit(0 if webbrowser.open(r'http://localhost:8000?dev=true') else 1)" >nul 2>nul
+if errorlevel 1 start "" "http://localhost:8000?dev=true"
 
 :done
 echo.

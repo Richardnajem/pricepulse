@@ -224,10 +224,11 @@
     }
   ],
   "rotation_cursor": {
-    "header-banner": 22,
-    "results-native": 20,
+    "header-banner": 23,
+    "results-native": 21,
     "mobile-anchor": 20,
-    "footer-leaderboard": 20
+    "footer-leaderboard": 21,
+    "results-inline-wide": 1
   },
   "rotation_state": {
     "header-banner": {
@@ -241,7 +242,10 @@
     },
     "footer-leaderboard": {
       "house-free-delivery": 0
+    },
+    "results-inline-wide": {
+      "house-price-alerts-wide": 0
     }
   },
-  "updated_at": "2026-11-25T18:51:06+00:00"
+  "updated_at": "2026-11-29T15:33:13+00:00"
 }

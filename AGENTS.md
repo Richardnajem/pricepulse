@@ -108,6 +108,8 @@ need network + Playwright browsers; they are not part of the offline suite.
 
 ## Release rule (mandatory)
 
+`release.bat` in this folder runs these steps for you (`--help` lists the flags: `--yes`, `--build-only`, `--no-deploy`, `--check`).
+
 No packaged EXE: this ships as a server plus a CLI.
 
 1. **Version** - one source: `backend/__init__.py` `__version__`, surfaced by

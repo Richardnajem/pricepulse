@@ -1,0 +1,48 @@
+Launched real Google Chrome (channel=chrome)
+Starting search for 'eggs' across 1 platforms
+2026-12-02 19:00:51 [scraper.noon] DEBUG: Navigating to: https://www.noon.com/uae-en/
+Navigating to: https://www.noon.com/uae-en/
+2026-12-02 19:00:52 [scraper.noon] DEBUG: Navigation completed in 0.9s
+Navigation completed in 0.9s
+2026-12-02 19:00:56 [scraper.noon] DEBUG: Navigating to: https://www.noon.com/uae-en/search/?q=eggs&category=1
+Navigating to: https://www.noon.com/uae-en/search/?q=eggs&category=1
+2026-12-02 19:00:57 [scraper.noon] DEBUG: Navigation completed in 1.2s
+Navigation completed in 1.2s
+2026-12-02 19:01:28 [scraper.noon] INFO: Extracted 20 products from Noon (captured 0 API responses)
+Extracted 20 products from Noon (captured 0 API responses)
+2026-12-02 19:01:28 [scraper.noon] DEBUG: Noon: skipping noon Minutes (already have 20 products)
+Noon: skipping noon Minutes (already have 20 products)
+Noon: Filtered irrelevant 'Puck Thick Cream Value Pack 3x250ml' (relevance=0.00)
+Noon: Filtered irrelevant 'Almarai Long Life Milk Full Fat Plain 1Liters Pack' (relevance=0.00)
+Noon: Filtered irrelevant 'Puck Cream Cheese Spread' (relevance=0.00)
+Noon: Filtered irrelevant 'GREEN LION Egg Cooker with 3 Egg Capacity, Auto Sh' (relevance=0.00)
+Noon: Filtered irrelevant 'Maybelline New York Fit Me Matte + Poreless – 115 ' (relevance=0.00)
+Noon: Filtered irrelevant 'DUNISO 24 Pieces Of Sound-Absorbing Foam,Acoustic ' (relevance=0.00)
+Noon: Filtered irrelevant 'SONASHI 7-In-1 Non-Stick Multi Snack Maker with De' (relevance=0.00)
+Noon: Filtered irrelevant 'Vaseline Aloe Moisturizing Jelly 100ml Aloe 100ml' (relevance=0.00)
+Noon: Filtered irrelevant 'Alokozay Facial Tissues Assorted 70 Sheets x 2 Ply' (relevance=0.00)
+Noon: Filtered irrelevant 'Jenan Whole Jumbo Oats Jar 1 kg' (relevance=0.00)
+Noon: Filtered irrelevant 'Royalstar 1.7L Electric Kettle Water Boiler Kettle' (relevance=0.00)
+Noon: Discarded 12 products (stale, irrelevant, capped, or duplicate)
+Noon: 8 relevant products (cap=20)
+Search completed in 36.7s: 8 relevant products from 1/1 platforms
+Traceback (most recent call last):
+  File "<string>", line 15, in <module>
+  File "C:\Users\richa\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "C:\Users\richa\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\richa\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "<string>", line 13, in main
+  File "<string>", line 10, in one
+AttributeError: 'GroceryScraperEngine' object has no attribute 'close'
+RESULT|eggs|total=8|errors=[]
+KEPT|eggs|27.25|4 Pcs Egg Cups, Plastic Egg Cups, Lightweight Boiled Eggs Ho
+KEPT|eggs|33.44|Wtrtr Multi-functional Electric Eggs Boiler Cooker Steamer H
+KEPT|eggs|37.9|Wtrtr 2-tier Egg Cooker Large 14 Eggs Capacity, Electric Rap
+KEPT|eggs|41.83|Kimaya 1.5L Multifunction Electric Cooker With Steamer, Non-
+KEPT|eggs|49.9|AOR Esports Stainless Steel Egg Boiler, 7 Eggs Capacity, One
