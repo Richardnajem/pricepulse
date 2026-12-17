@@ -224,11 +224,11 @@
     }
   ],
   "rotation_cursor": {
-    "header-banner": 23,
-    "results-native": 21,
+    "header-banner": 24,
+    "results-native": 22,
     "mobile-anchor": 20,
-    "footer-leaderboard": 21,
-    "results-inline-wide": 1
+    "footer-leaderboard": 22,
+    "results-inline-wide": 2
   },
   "rotation_state": {
     "header-banner": {
@@ -247,5 +247,5 @@
       "house-price-alerts-wide": 0
     }
   },
-  "updated_at": "2026-11-29T15:33:13+00:00"
+  "updated_at": "2026-12-17T10:00:41+00:00"
 }
