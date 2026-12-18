@@ -36,8 +36,9 @@ from backend import ads as ad_engine
 from backend import donations as donation_service
 from backend import legal as legal_service
 from backend import media as media_service
+# One version source: backend/__init__.py.
+from backend import __version__ as APP_VERSION
 
-APP_VERSION = "2.1.0"
 APP_NAME = "PricePulse"
 
 # ── Environment-aware host/port ────────────────────────────────────
